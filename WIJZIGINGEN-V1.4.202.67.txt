@@ -1,0 +1,4 @@
+V1.4.202.67
+- Kassabonzoeken via de bovenste zoekbalk in Inzicht.
+- Weekcontrole alleen bij Boodschappen.
+- Eén gedeeld hamburgermenu, inclusief Beheer & instellingen.

@@ -1,5 +1,8 @@
 (function(){
-  const current=(location.pathname.split('/').filter(Boolean).pop()||'').toLowerCase();
+  const homeTrigger=document.getElementById('openModuleMenu');
+  const parts=location.pathname.split('/').filter(Boolean);
+  const current=homeTrigger?'home':(parts.at(-1)==='index.html'?parts.at(-2):parts.at(-1));
+  const base=homeTrigger?'./':'../';
   const items=[
     ['home','../','Home'],
     ['gezinsplanner','../gezinsplanner/?hcnav=module','Gezinsplanner'],
@@ -8,7 +11,8 @@
     ['auto','../auto/?hcnav=module','Auto'],
     ['aankopen','../aankopen/?hcnav=module','Aankopen'],
     ['notities','../notities/?hcnav=module','Mijn notities'],
-    ['gelegenheden','../gelegenheden/?hcnav=module','Feestdagen & gelegenheden']
+    ['gelegenheden','../gelegenheden/?hcnav=module','Feestdagen & gelegenheden'],
+    ['manage','../boodschappen/?hcnav=module&page=manage','Beheer & instellingen']
   ];
   const header=document.querySelector('.fixed-head .top, .hc-module-top, .module-topbar, .topbar');
   if(!header||header.querySelector('.hc-global-module-menu')) return;
@@ -16,15 +20,15 @@
   const menu=document.createElement('div');
   menu.className='hc-global-module-menu';
 
-  const trigger=document.createElement('button');
+  const trigger=homeTrigger||document.createElement('button');
+  if(homeTrigger){homeTrigger.onclick=null;homeTrigger.className='';}
   trigger.type='button';
   trigger.className='hc-global-module-menu-trigger';
   trigger.setAttribute('aria-label','Open modulemenu');
   trigger.setAttribute('title','Ga naar een andere module');
   trigger.setAttribute('aria-expanded','false');
   trigger.innerHTML='<span aria-hidden="true">☰</span>';
-  menu.appendChild(trigger);
-  header.appendChild(menu);
+  if(!homeTrigger){menu.appendChild(trigger);header.appendChild(menu);}
 
   const backdrop=document.createElement('div');
   backdrop.className='hc-global-module-menu-backdrop';
@@ -36,9 +40,9 @@
   panel.hidden=true;
   items.forEach(([key,href,label])=>{
     const a=document.createElement('a');
-    a.href=href;
+    a.href=base+href.slice(3);
     a.textContent=label;
-    if((key==='home'&&current==='')||key===current) a.classList.add('active');
+    if(key===current && !(key==='boodschappen'&&new URLSearchParams(location.search).get('page')==='manage') || key==='manage'&&current==='boodschappen'&&new URLSearchParams(location.search).get('page')==='manage') a.classList.add('active');
     panel.appendChild(a);
   });
 

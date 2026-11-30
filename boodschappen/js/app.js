@@ -885,9 +885,10 @@ function render() {
   $('#title').textContent = page === 'list' ? 'Boodschappen' : page === 'stock' ? 'Voorraad' : page === 'hutsel' ? 'Hutsel Frutsel' : page === 'insight' ? 'Inzicht' : 'Beheer';
   const stockControls = $('#stockControls');
   if (stockControls) stockControls.hidden = page !== 'stock';
-  search.placeholder = page === 'list' ? 'Zoek boodschap...' : 'Zoek product...';
+  search.placeholder = page === 'insight' ? 'Zoek product in kassabonnen...' : page === 'list' ? 'Zoek boodschap...' : 'Zoek product...';
+  if(page !== 'list') $('#hcWeeklyCheck').hidden=true;
   document.body.classList.toggle('shopping-page', page === 'list');
-  document.body.classList.toggle('search-page', page === 'list' || page === 'stock' || page === 'manage');
+  document.body.classList.toggle('search-page', page === 'list' || page === 'stock' || page === 'manage' || page === 'insight');
   document.body.classList.toggle('insight-page', page === 'insight');
   $('#listControls').style.display = page === 'list' ? 'block' : 'none';
   const addBtn = $('#add');
@@ -905,13 +906,14 @@ function render() {
   if (page === 'list') renderShopping(arr);
   else if (page === 'stock') renderStock(arr);
   else if (page === 'hutsel') renderHutsel();
-  else if (page === 'insight') window.renderInsight ? window.renderInsight() : (content.innerHTML = '');
+  else if (page === 'insight') window.renderInsight ? window.renderInsight(search.value) : (content.innerHTML = '');
   else renderManage(arr);
 }
 
 function setPage(nextPage,{fromHistory=false}={}) {
   if(!['list','stock','hutsel','insight','manage'].includes(nextPage)) return;
   const changed=page!==nextPage;
+  if(changed && (page==='insight'||nextPage==='insight')) {search.value=''; $('#clearSearch').classList.remove('visible');}
   page=nextPage;
   localStorage.setItem('household-page',page);
   sessionStorage.setItem('hc-household-page-session',page);
