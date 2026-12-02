@@ -267,3 +267,14 @@ input[type="date"].hc-custom-picker,input[type="time"].hc-custom-picker{cursor:p
 
 /* Compact personal household list */
 .hc71-group{margin:12px 0 16px}.hc71-group h4{font-size:.92rem;margin:0 0 4px;color:inherit}.hc71-task{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 0;border-bottom:1px solid #8882;font-size:.88rem;line-height:1.25}.hc71-task .check{flex:0 0 auto;width:20px;height:20px;margin:0}.hc71-task span{flex:1;min-width:0}.hc71-task small{font-size:.7rem;opacity:.7;text-align:right;max-width:35%;flex-shrink:0}
+
+/* .72 Compacte huishoudwerklijst */
+#householdDueList.hc72-compact{gap:0;display:flex;flex-direction:column}
+#householdDueList .hc72-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+#householdDueList .hc72-nav button{flex:1 1 120px;width:auto;min-height:36px;padding:6px 10px;font-size:.82rem;margin:0}
+#householdDueList.hc72-compact h3{margin:12px 0 4px;font-size:1rem}
+#householdDueList.hc72-compact .hc71-group{margin:6px 0 0;padding:0}
+#householdDueList.hc72-compact .hc71-group h4{margin:0;padding:4px 0 2px;font-size:.84rem}
+#householdDueList.hc72-compact .hc71-task{margin:0;min-height:36px;padding:4px 0;gap:8px}
+#householdDueList.hc72-compact .hc71-task small{font-size:.72rem;opacity:.85}
+#householdDueList.hc72-compact > button{min-height:36px;padding:6px 10px;margin:8px 0 0;font-size:.82rem}
