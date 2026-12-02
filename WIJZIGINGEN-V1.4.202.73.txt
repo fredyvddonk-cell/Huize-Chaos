@@ -1,0 +1,1 @@
+Afvinkstatus huishoudtaken afgeleid van opgeslagen uitvoerdatum, ook na heropenen. Overige klussen tonen afgeronde taken aangevinkt. Maandplanning gecorrigeerd voor korte maanden. Lokale opslag behouden.
