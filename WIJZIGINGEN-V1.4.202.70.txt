@@ -1,0 +1,1 @@
+Persoonlijk huishoudplan met vijf onderdelen, ruimtekeuze, dagelijkse basis en wasreminder. Nieuwe huishoudgegevens worden lokaal opgeslagen; oude plannergegevens blijven behouden.
