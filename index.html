@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=1.4.202.68">
-  <link rel="stylesheet" href="hc-theme.css?v=1.4.202.68">
+  <link rel="stylesheet" href="style.css?v=1.4.202.69">
+  <link rel="stylesheet" href="hc-theme.css?v=1.4.202.69">
 <script>if(new URLSearchParams(location.search).has('share-target'))location.replace('./boodschappen/'+location.search);</script>
 </head>
 <body>
@@ -20,7 +20,7 @@
         <img class="hc-wordmark-image" src="assets/huize-chaos-wordmark-v1111.png" alt="Huize Chaos">
       </a>
       <div class="home-top-actions">
-        <span class="hc-version">V1.4.202.68</span>
+        <span class="hc-version">V1.4.202.69</span>
         <span id="syncStatus" hidden>Verbinden…</span>
         <button class="home-icon-button" id="openGlobalSearch" type="button" aria-label="Zoeken in Huize Chaos" title="Zoeken">⌕</button>
         <button class="home-icon-button menu-button" id="openModuleMenu" type="button" aria-label="Modulemenu openen" title="Menu"><span></span><span></span><span></span></button>
@@ -56,7 +56,7 @@
     </section>
 
     <div id="homeHutselSignal" class="home-hutsel-signal" hidden></div>
-    <footer>Huize Chaos · V1.4.202.68</footer>
+    <footer>Huize Chaos · V1.4.202.69</footer>
   </main>
 
   <div class="hc-sheet-backdrop" id="moduleMenuBackdrop" hidden></div>
@@ -83,7 +83,7 @@
     </section>
   </div>
 
-<script src="recepten/recipes-data.js?v=1.4.202.68"></script>
+<script src="recepten/recipes-data.js?v=1.4.202.69"></script>
 <script>
 (function(){
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -165,12 +165,24 @@
     const attr=kind==='routine'?`data-home-routine="${esc(id)}"`:kind==='household'?`data-home-household="${esc(id)}"`:`data-home-task="${esc(id)}"`;
     return `<label class="home-row home-row-task home-check-row"><span class="home-task-check"><input type="checkbox" ${attr} aria-label="Afronden: ${esc(title)}"><span aria-hidden="true"></span></span><strong>${esc(title)}</strong></label>`;
   }
+function hcHouseRoom(item){
+  if(item.type!=='task')return '';
+  const t=String(item.title||'').toLowerCase(), n=String(item.note||'').toLowerCase();
+  if(/^car-/.test(item.id)||item.id==='old-car-empty'||item.category==='car'||/autoverzorging|seizoenscontrole en extra verzorging/.test(n)||/^(auto|mazda|extra onderhoud auto|oude auto)\b/.test(t))return 'Auto';
+  if(item.category!=='household'&&item.category!=='maintenance'&&n!=='onderhoudsmelding van apparaat'&&!/^(wasmachine|droger|frietpan|frituurpan|mandje.*frietpan|vaatwasser|koffiezetapparaat)\b/.test(t))return '';
+  if(/wasmachine|droger/.test(t))return 'Was';
+  if(/frietpan|frituurpan|vaatwasser|koffiezetapparaat/.test(t))return 'Keuken';
+  const groups={'benedenverdieping':'Benedenverdieping','bovenverdieping':'Bovenverdieping','badkamer en toilet':'Badkamer en toilet','keukenvoorraad':'Keuken','zitmeubels':'Woonkamer','vloeren':'Vloeren','hele huis':'Hele huis','raambekleding':'Ramen en raambekleding','ramen':'Ramen en raambekleding','opruimen':'Overig','eenmalig':'Overig'};
+  if(groups[n])return groups[n];
+  for(const room of ['Keuken','Woonkamer','Badkamer','Toilet','Slaapkamers','Katten','Zolder','Buiten','Apparaten','Onderhoud','Veiligheid','Was','Overig'])if(n===room.toLowerCase())return room;
+  return 'Overig';
+}
   function renderToday(){
     const box=document.getElementById('homeTodayList');if(!box)return;
     const all=plannerItems();
     const appointments=all.filter(item=>item.type==='appointment'&&item.date===today).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
     const tasks=all.filter(item=>{
-      if(item.type!=='task'||item.category==='household'||taskDone(item))return false;
+      if(item.type!=='task'||hcHouseRoom(item)||taskDone(item))return false;
       if(item.deadline===today)return true;if(item.urgent&&item.date<=today)return true;if(item.date===today)return true;if(item.date<today&&(!item.repeat||item.repeat==='none'))return true;if(item.repeat&&item.repeat!=='none'&&item.date<=today)return true;return false;
     }).sort((a,b)=>Number(Boolean(b.urgent))-Number(Boolean(a.urgent))||(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31')||(a.createdAt||0)-(b.createdAt||0));
     const routines=routineState();
@@ -179,8 +191,7 @@
     const rows=[];
     appointments.forEach(item=>rows.push(`<a class="home-row home-row-appointment" href="gezinsplanner/?hcnav=home&item=${encodeURIComponent(String(item.id||''))}"><strong>${esc(item.title||'Afspraak')}${item.time?` <span class="home-inline-time">${esc(`${item.time}${item.endTime?'–'+item.endTime:''}`)}</span>`:''}</strong><span class="home-row-go">›</span></a>`));
     tasks.forEach(item=>rows.push(taskRow('task',item.id,item.title||'Taak')));
-    openRoutines.forEach(item=>rows.push(taskRow('routine',item.index,item.title)));
-    if(household)rows.push(taskRow('household',household.id,household.title||'Huishoudtaak'));
+    rows.push('<a class="home-row home-row-appointment" href="gezinsplanner/?hcnav=home&section=household"><strong>Huishouden</strong><span class="home-row-go">›</span></a>');
     if(!rows.length){box.innerHTML='<div class="home-empty">Geen afspraken of open taken voor vandaag.</div>';return}
     box.innerHTML=rows.join('');
     box.querySelectorAll('[data-home-task]').forEach(input=>input.addEventListener('change',()=>setPlannerTaskDone(input.dataset.homeTask,input.checked)));
@@ -275,9 +286,9 @@
   window.addEventListener('pageshow',()=>{renderToday();renderWeekMenu();renderShoppingQuick()});window.addEventListener('storage',event=>{if(['huizeChaosPlannerV130','huizeChaosDailyRoutinesV132','huize-chaos-recipe-weeks-v1','household-products-v2'].includes(event.key)){renderToday();renderWeekMenu();renderShoppingQuick()}});window.addEventListener('huize-chaos-planner-changed',renderToday);
   try{const h=readJson('household-hutsel-v1',[]),el=document.getElementById('homeHutselSignal');if(Array.isArray(h)&&h.length){el.hidden=false;el.textContent=`Hutsel Frutsel · ${h.length} ${h.length===1?'ding':'dingen'} opmaken`;el.onclick=()=>location.href='boodschappen/?hcnav=home#hutsel'}}catch(e){}
 })();
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=1.4.202.68'))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=1.4.202.69'))}
 </script>
-<script src="home-firebase.js?v=1.4.202.68" type="module"></script>
-<script src="hc-sync-indicator.js?v=1.4.202.68"></script>
-<script src="hc-module-nav.js?v=1.4.202.68"></script></body>
+<script src="home-firebase.js?v=1.4.202.69" type="module"></script>
+<script src="hc-sync-indicator.js?v=1.4.202.69"></script>
+<script src="hc-module-nav.js?v=1.4.202.69"></script></body>
 </html>

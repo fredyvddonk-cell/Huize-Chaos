@@ -351,7 +351,7 @@ function showPlannerPage(page,fromHistory=false){
   if(plannerHistoryReady&&!fromHistory&&safe!==previous){history.pushState({...history.state,hcPlannerPage:safe,hcPlannerOverlay:''},'',location.href)}
 }
 function initializePlannerHistory(){
-  const initial=['today','routines','household'].includes(history.state?.hcPlannerPage)?history.state.hcPlannerPage:'today';
+  const initial=new URLSearchParams(location.search).get('section')==='household'?'household':(['today','routines','household'].includes(history.state?.hcPlannerPage)?history.state.hcPlannerPage:'today');
   history.replaceState({...history.state,hcPlannerPage:initial,hcPlannerOverlay:''},'',location.href);
   plannerHistoryReady=true;
   renderPlannerPage(initial,false);
@@ -435,7 +435,7 @@ window.applyHuizeChaosRoutineState=state=>{
   if(!state||state.date!==todayKey())return;
   const done=state.done&&typeof state.done==='object'?state.done:{};
   localStorage.setItem(ROUTINE_KEY,JSON.stringify({date:state.date,done}));
-  renderRoutines();
+  renderRoutines();if(!els.householdPage.hidden)renderHousehold();
 };
 function escapeHtml(value=''){return String(value).replace(/[&<>'"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]))}
 function periodKey(repeat,date=new Date()){
@@ -476,7 +476,7 @@ function renderHouseholdTime(){
   const m=Math.floor(state.seconds/60),sec=state.seconds%60;el.timer.textContent=`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
   el.timer.classList.toggle('running',state.running);el.timer.setAttribute('aria-label',state.running?'Huishoudtimer pauzeren':'Huishoudtimer starten');
   const due=householdItems().filter(item=>!isTaskDone(item)).length;
-  el.text.textContent=state.finished?'30 minuten gedaan. Voor vandaag is dit voldoende. Meer mag, maar hoeft niet.':`Iedere dag 30 minuten. ${due?`${due} huishoudtaken staan nog open in je bestaande planner.`:'Alle geplande huishoudtaken zijn afgerond.'}`;
+  el.text.textContent=state.finished?'30 minuten gedaan. Voor vandaag is dit voldoende. Meer mag, maar hoeft niet.':'Iedere dag 30 minuten.';
   el.start.hidden=state.running||state.finished;el.start.textContent=state.seconds<1800?'Verder':'Start 30 minuten';el.pause.hidden=!state.running;el.reset.hidden=!(state.running||state.seconds<1800)&&!state.finished;el.extra.hidden=!state.finished;
   clearInterval(householdTimerInterval);if(state.running)householdTimerInterval=setInterval(tickHouseholdTime,1000);
 }
@@ -507,17 +507,61 @@ document.getElementById('studyTimer')?.addEventListener('click',()=>{if(studyPer
 document.getElementById('finishStudyPeriod')?.addEventListener('click',()=>{if(confirm('Zijn alle examens, T-opdrachten en IOP’s klaar? Dan wordt het dagelijkse studieblok beëindigd.')){const p=studyPeriod();p.ended=true;saveStudyPeriod(p);renderStudy()}});
 document.getElementById('extendStudyPeriod')?.addEventListener('click',()=>{const p=studyPeriod(),v=prompt('Nieuwe einddatum (JJJJ-MM-DD):',p.endDate);if(v&&/^\d{4}-\d{2}-\d{2}$/.test(v)){p.endDate=v;p.ended=false;saveStudyPeriod(p);renderStudy()}});
 
+function hcHouseRoom(item){
+  if(item.type!=='task')return '';
+  const t=String(item.title||'').toLowerCase(), n=String(item.note||'').toLowerCase();
+  if(/^car-/.test(item.id)||item.id==='old-car-empty'||item.category==='car'||/autoverzorging|seizoenscontrole en extra verzorging/.test(n)||/^(auto|mazda|extra onderhoud auto|oude auto)\b/.test(t))return 'Auto';
+  if(item.category!=='household'&&item.category!=='maintenance'&&n!=='onderhoudsmelding van apparaat'&&!/^(wasmachine|droger|frietpan|frituurpan|mandje.*frietpan|vaatwasser|koffiezetapparaat)\b/.test(t))return '';
+  if(/wasmachine|droger/.test(t))return 'Was';
+  if(/frietpan|frituurpan|vaatwasser|koffiezetapparaat/.test(t))return 'Keuken';
+  const groups={'benedenverdieping':'Benedenverdieping','bovenverdieping':'Bovenverdieping','badkamer en toilet':'Badkamer en toilet','keukenvoorraad':'Keuken','zitmeubels':'Woonkamer','vloeren':'Vloeren','hele huis':'Hele huis','raambekleding':'Ramen en raambekleding','ramen':'Ramen en raambekleding','opruimen':'Overig','eenmalig':'Overig'};
+  if(groups[n])return groups[n];
+  for(const room of ['Keuken','Woonkamer','Badkamer','Toilet','Slaapkamers','Katten','Zolder','Buiten','Apparaten','Onderhoud','Veiligheid','Was','Overig'])if(n===room.toLowerCase())return room;
+  return 'Overig';
+}
+var hcRoomSelection, hcRoomStarted, hcRoomExtra, hcRoomCompleted;
+function hcDue(item){
+ if(item.category==='household'){
+   if(item.nextDueDate)return householdTaskDueFromCompletion(item);
+   if(TASK_LIST_HOUSEHOLD_REPEATS.has(item.repeat))return householdTaskAddedThisWeek(item)&&!isTaskDone(item);
+   return !isTaskDone(item);
+ }
+ return !isTaskDone(item)&&((item.date||'')<=todayKey()||Boolean(item.deadline&&item.deadline<=todayKey()));
+}
 function renderHousehold(){
+ renderHouseholdTime();
+ hcRoomSelection ||= new Set(); hcRoomCompleted ||= new Set();
+ const routineRooms=['Keuken','Keuken','Woonkamer','Was','Katten','Toilet'];
+ const state=getRoutineState();
+ const items=entries.filter(item=>hcHouseRoom(item));
+ const rooms=[...new Set([...routineRooms,...items.map(hcHouseRoom)])];
+ const box=els.householdDue;
+ if(!hcRoomStarted){
+ box.innerHTML='<div class="hc-room-grid">'+rooms.map(room=>`<label class="hc-room-choice"><input type="checkbox" data-hc-room="${escapeHtml(room)}" ${hcRoomSelection.has(room)?'checked':''}>${escapeHtml(room)}</label>`).join('')+'</div><button class="primary hc-room-start" id="hcRoomStart" type="button" '+(hcRoomSelection.size?'':'disabled')+'>Toon klussen</button>';
+ box.querySelectorAll('[data-hc-room]').forEach(input=>input.onchange=()=>{input.checked?hcRoomSelection.add(input.dataset.hcRoom):hcRoomSelection.delete(input.dataset.hcRoom);box.querySelector('#hcRoomStart').disabled=!hcRoomSelection.size});
+ box.querySelector('#hcRoomStart').onclick=()=>{hcRoomStarted=true;hcRoomExtra=false;hcRoomCompleted.clear();renderHousehold()};
+ }else{
+ let html='<button type="button" class="secondary" id="hcRoomBack">‹ Ruimtes kiezen</button>';
+ for(const room of hcRoomSelection){
+ const routines=ROUTINES.map((title,index)=>({title,index})).filter(r=>routineRooms[r.index]===room&&(!state.done[r.index]||hcRoomCompleted.has('r'+r.index)||hcRoomExtra));
+ const tasks=items.filter(item=>hcHouseRoom(item)===room&&(hcDue(item)||hcRoomCompleted.has(item.id)||hcRoomExtra));
+ html+=`<h3 class="house-section-title">${escapeHtml(room)}</h3>`;
+ html+=routines.map(r=>`<label class="planner-item"><input class="check" type="checkbox" data-hc-routine="${r.index}" ${state.done[r.index]?'checked':''}><strong>${escapeHtml(r.title)}</strong></label>`).join('');
+ html+=tasks.map(item=>`<label class="planner-item"><input class="check" type="checkbox" data-hc-task="${escapeHtml(item.id)}" ${hcRoomCompleted.has(item.id)||(!hcDue(item)&&isTaskDone(item))?'checked':''}><strong>${escapeHtml(item.title)}</strong></label>`).join('');
+ if(!routines.length&&!tasks.length)html+='<div class="empty">Geen klussen aan de beurt.</div>';
+ }
+ html+=`<button type="button" class="secondary" id="hcRoomExtra">${hcRoomExtra?'Alleen klussen die aan de beurt zijn':'Toon overige klussen'}</button>`;
+ box.innerHTML=html;
+ box.querySelector('#hcRoomBack').onclick=()=>{hcRoomStarted=false;renderHousehold()};
+ box.querySelector('#hcRoomExtra').onclick=()=>{hcRoomExtra=!hcRoomExtra;renderHousehold()};
+ box.querySelectorAll('[data-hc-routine]').forEach(input=>input.onchange=()=>{const i=Number(input.dataset.hcRoutine),current=getRoutineState();current.done[i]=input.checked;input.checked?hcRoomCompleted.add('r'+i):hcRoomCompleted.delete('r'+i);localStorage.setItem(ROUTINE_KEY,JSON.stringify(current));window.saveHuizeChaosRoutineState?.(i,input.checked,current.date);renderHousehold()});
+ box.querySelectorAll('[data-hc-task]').forEach(input=>input.onchange=()=>{const item=entries.find(x=>x.id===input.dataset.hcTask);if(!item)return;input.checked?hcRoomCompleted.add(item.id):hcRoomCompleted.delete(item.id);if(item.category==='household'){if(input.checked&&item.id==='house-floor-whole-house'){completeHousehold(item);return}setHouseholdCompletion(item,input.checked)}else{if(item.repeat&&item.repeat!=='none'){const key=periodKey(item.repeat);item.completedPeriods=(item.completedPeriods||[]).filter(x=>x!==key);if(input.checked)item.completedPeriods.push(key)}else item.done=input.checked}persist();renderHousehold()});
+ }
+ renderHouseholdLibrary();
+}
+function renderHouseholdLibrary(){
   renderHouseholdTime();
-  const items=householdItems();const byId=new Map(items.map(item=>[item.id,item]));const blockIds=new Set(HOUSEHOLD_BLOCKS.flatMap(block=>block.taskIds));
-  const floor=byId.get('house-floor-downstairs');const weekly=[];const biweekly=[];
-  if(floor)weekly.push(renderHouseholdTask(floor,true));
-  HOUSEHOLD_BLOCKS.forEach(block=>{const children=block.taskIds.map(id=>byId.get(id)).filter(item=>item&&!householdTaskAddedThisWeek(item)&&(!item.nextDueDate||householdTaskDueFromCompletion(item)));if(!children.length)return;(block.repeat==='biweekly'?biweekly:weekly).push(renderHouseholdBlock(block,children))});
-  const selected=scheduledHouseholdItems().filter(item=>!blockIds.has(item.id));
-  selected.forEach(item=>weekly.push(renderHouseholdTask(item)));
-  const extra=items.find(item=>!blockIds.has(item.id)&&item.id!=='house-floor-downstairs'&&!TASK_LIST_HOUSEHOLD_REPEATS.has(item.repeat)&&!WEEK_SCHEDULE_HOUSEHOLD_REPEATS.has(item.repeat)&&!isTaskDone(item)&&!selected.includes(item));
-  const cards=[];if(weekly.length)cards.push(`<h3 class="house-section-title">Deze week</h3>${weekly.join('')}`);if(biweekly.length)cards.push(`<h3 class="house-section-title">Iedere twee weken</h3>${biweekly.join('')}`);if(extra)cards.push(`<h3 class="house-section-title">Eén extra klus</h3>${renderHouseholdTask(extra)}`);
-  els.householdDue.innerHTML=cards.length?cards.join(''):'<div class="empty">Alle huishoudtaken voor deze periode zijn gedaan</div>';
+  const items=householdItems();
   els.householdLibrary.innerHTML=Object.entries(HOUSEHOLD_GROUPS).map(([key,label])=>{const repeat=key==='once'?'none':key;const group=items.filter(item=>(item.repeat||'none')===repeat);if(!group.length)return '';return `<details><summary>${escapeHtml(label)} <span>${group.length}</span></summary><div class="library-list">${group.map(item=>{const addable=TASK_LIST_HOUSEHOLD_REPEATS.has(item.repeat)||WEEK_SCHEDULE_HOUSEHOLD_REPEATS.has(item.repeat),active=householdTaskActive(item),schedule=householdScheduleLabel(item);return `<div class="library-task-row"><div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.note||'')}</small>${schedule?`<small>${escapeHtml(schedule)}</small>`:''}</div>${addable?`<button type="button" class="library-add-button${active?' added':''}" data-house-add="${escapeHtml(item.id)}" aria-label="${active?'Al ingepland':'Eenmalig aan deze week toevoegen'}" ${active?'disabled':''}>${active?'✓':'+'}</button>`:''}</div>`}).join('')}</div></details>`}).join('');
   bindHouseholdActions();
 }
@@ -628,8 +672,8 @@ function renderDateSearch(){
 
 function render(){renderHouseholdTime();renderStudy();renderRecurringChecklists();renderDateSearch();
   const appointments=todayEntries('appointment').sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const tasks=[...todayEntries('task'),...todayHouseholdItems().map(item=>({...item,note:'',completedPeriods:householdTaskDueFromCompletion(item)?[]:item.completedPeriods}))].sort((a,b)=>Number(isTaskDone(a))-Number(isTaskDone(b))||Number(Boolean(b.urgent))-Number(Boolean(a.urgent))||(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31')||a.createdAt-b.createdAt);const big=currentBigChore();if(big)tasks.push(big);
-  const futureEntries=entries.filter(item=>(item.type==='appointment'||item.type==='task')&&item.date>todayKey()).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
+  const tasks=todayEntries('task').filter(item=>!hcHouseRoom(item)).sort((a,b)=>Number(isTaskDone(a))-Number(isTaskDone(b))||Number(Boolean(b.urgent))-Number(Boolean(a.urgent))||(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31')||a.createdAt-b.createdAt);const big=currentBigChore();if(big)tasks.push(big);
+  const futureEntries=entries.filter(item=>(item.type==='appointment'||item.type==='task')&&item.date>todayKey()&&!hcHouseRoom(item)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
   const weekEndKey=currentWeekEndKey();
   const upcoming=futureEntries.filter(item=>item.category!=='work'||item.date<=weekEndKey);const bigUpcoming=upcomingBigChore();if(bigUpcoming)upcoming.push(bigUpcoming);upcoming.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));upcoming.splice(8);
   document.getElementById('hc62TodayAppointments').innerHTML=appointments.length?appointments.map(renderAppointment).join(''):'<div class="empty">Geen afspraken vandaag</div>';
@@ -690,7 +734,7 @@ function syncSchoolTask(appointment,enabled){const existing=entries.find(item=>i
 function saveEntry(event){event.preventDefault();const title=els.title.value.trim();if(!title)return;const deadline=els.type.value==='task'&&els.hasDeadline.checked?els.deadline.value:'';if(els.type.value==='task'&&els.hasDeadline.checked&&!deadline){alert('Kies een deadline.');return}if(deadline&&deadline<els.entryDate.value){alert('De deadline kan niet vóór de startdatum liggen.');return}const existing=entries.find(item=>item.id===els.id.value);const school=window.huizeChaosPlannerRole==='owner'&&els.school.checked;const category=school?'school':els.type.value==='appointment'&&els.category.value==='work'?'work':'';const visibility=window.huizeChaosPlannerRole==='owner'&&(els.private.checked||school)?'private':'shared';const participants=els.type.value==='appointment'?parseParticipants(els.participants.value):existing?.participants||[];if(els.type.value==='appointment'&&!participants.length){alert('Vul minimaal één persoon in bij Voor wie?');return}const value={id:existing?.id||uid(),cloudId:existing?.cloudId||'',cloudScope:existing?.cloudScope||'',type:els.type.value,date:els.entryDate.value,deadline,urgent:els.type.value==='task'&&els.urgent.checked,category,visibility,title,time:els.type.value==='appointment'?els.time.value:'',endTime:els.type.value==='appointment'?els.endTime.value:'',personUid:category==='work'?(existing?.personUid||window.huizeChaosPlannerUserUid||''):'',personName:category==='work'?(existing?.personName||window.huizeChaosPlannerUserName||'Gezinslid'):'',participants,note:els.note.value.trim(),done:existing?.done||false,repeat:els.type.value==='task'?els.repeat.value:'none',completedPeriods:existing?.completedPeriods||[],createdAt:existing?.createdAt||Date.now()};if(value.type==='appointment'&&!conflictWarning(value))return;if(existing)entries=entries.map(item=>item.id===existing.id?value:item);else entries.push(value);if(value.type==='appointment')syncSchoolTask(value,els.schoolTask.checked);persist();closeModal();render()}
 
 window.getHuizeChaosPlannerEntries=()=>entries;
-window.replaceHuizeChaosPlannerEntries=next=>{const obsoleteIds=new Set(['house-weekly-0','house-weekly-1','house-weekly-2','house-weekly-3','house-weekly-4']);entries=normalizePlannerEntries(next.filter(item=>!obsoleteIds.has(item.id)));localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));initializeHouseholdWeekSchedule();balanceHouseholdWeekSchedule();render()};
+window.replaceHuizeChaosPlannerEntries=next=>{const obsoleteIds=new Set(['house-weekly-0','house-weekly-1','house-weekly-2','house-weekly-3','house-weekly-4']);entries=normalizePlannerEntries(next.filter(item=>!obsoleteIds.has(item.id)));localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));initializeHouseholdWeekSchedule();balanceHouseholdWeekSchedule();render();if(!els.householdPage.hidden)renderHousehold()};
 window.applyHuizeChaosPlannerRole=role=>{window.huizeChaosPlannerRole=role;els.privateField.hidden=role!=='owner';els.schoolField.hidden=role!=='owner';if(role!=='owner'){els.private.checked=false;els.school.checked=false}};
 window.applyHuizeChaosBigState=state=>{localStorage.setItem(BIG_STATE_KEY,JSON.stringify(state));render()};
 

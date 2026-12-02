@@ -360,3 +360,5 @@ html, body{
 .hc62-future-label{color:inherit!important;font-weight:650}#hc60AppointmentsToggle{margin-top:8px}#hc62TodayAppointments{margin-bottom:4px}
 
 #hc63Search{border:0;background:transparent;font-size:22px;cursor:pointer;padding:4px 8px}.roster-row.hc63-today{outline:2px solid #9278b9;outline-offset:-2px;border-radius:8px;background:#9278b918}
+
+.hc-room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hc-room-choice{display:flex;align-items:center;gap:8px;padding:12px 8px;border:1px solid #d9cce5;border-radius:10px;font-weight:650;cursor:pointer;min-height:44px}.hc-room-choice:has(input:checked){background:#eee5f6;border-color:#9477bb}.hc-room-choice input{accent-color:#8061a9;width:19px;height:19px;flex-shrink:0}.hc-room-start{width:100%;margin-top:10px}.household-library>summary{cursor:pointer;font-weight:700;color:#8061a9}
