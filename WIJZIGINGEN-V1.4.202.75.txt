@@ -1,0 +1,1 @@
+Objectgroepen gedeeld tussen beheer en takenoverzicht. Keuzelijst, toevoegen, hernoemen en ordenen. Ook groepen met één taak krijgen een kop.
