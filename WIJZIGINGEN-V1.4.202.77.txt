@@ -1,0 +1,1 @@
+Dagelijkse klussen ook per ruimte zichtbaar, met dezelfde taak-ID en afvinkstatus. Dagelijkse basis blijft bestaan.
