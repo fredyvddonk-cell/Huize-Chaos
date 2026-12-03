@@ -278,3 +278,5 @@ input[type="date"].hc-custom-picker,input[type="time"].hc-custom-picker{cursor:p
 #householdDueList.hc72-compact .hc71-task{margin:0;min-height:36px;padding:4px 0;gap:8px}
 #householdDueList.hc72-compact .hc71-task small{font-size:.72rem;opacity:.85}
 #householdDueList.hc72-compact > button{min-height:36px;padding:6px 10px;margin:8px 0 0;font-size:.82rem}
+
+.hc71-task .hc78-copy{display:block}.hc71-task .hc78-dates{display:block;font-size:.72rem;opacity:.8;margin-top:3px}.hc71-task .hc78-dates span{display:block}

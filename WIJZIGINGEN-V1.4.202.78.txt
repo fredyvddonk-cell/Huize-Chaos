@@ -1,0 +1,1 @@
+Geen automatische startspreiding meer voor persoonlijke huishoudklussen. Nooit uitgevoerde periodieke klussen direct aan de beurt. Laatste en volgende uitvoerdatum zichtbaar bij Toon alle klussen. Bestaande taak-ID’s en last-waarden behouden.
