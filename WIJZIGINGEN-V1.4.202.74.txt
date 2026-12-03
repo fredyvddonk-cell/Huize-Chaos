@@ -1,0 +1,1 @@
+V1.4.202.74: compact huishoudbeheer, verdiepingen, eigen invoervensters, volgorde via pijlen, behoud bestaande lokale opslag.
