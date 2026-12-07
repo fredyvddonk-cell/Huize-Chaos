@@ -1,0 +1,1 @@
+Compact weekmenu: ontbijt en lunch per dag, apart avondmenu, huidige dag accent. Bestaande planning en boodschappenlogica behouden.
