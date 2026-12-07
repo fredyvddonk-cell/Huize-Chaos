@@ -370,3 +370,4 @@
 .hc96-section .hc96-compact .week-menu-recipe-link small{white-space:nowrap;align-self:center;margin:0}
 .hc96-section .hc96-compact .go{flex:none;width:auto!important}
 .hc96-group-detail{padding:8px 0;font-size:13px}.hc96-group-detail summary{cursor:pointer;font-weight:600;margin:6px 0}
+.hc97-pick{display:flex;align-items:center;gap:8px;margin:5px 0}.hc97-pick label{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.hc97-pick input[type=number]{width:64px;flex:none}.hc97-pick input[type=checkbox]{flex:none}
