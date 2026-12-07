@@ -1,0 +1,1 @@
+Back-up en herstel: eigenaar, online gegevens, lokale HC-opslag en bonbestanden. Herstel met veiligheidskopie en bevestiging.

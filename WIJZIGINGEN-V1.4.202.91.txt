@@ -1,0 +1,1 @@
+V1.4.202.91: vrije weekweergave, mealprep-overzicht per ronde, diepvriesoverzicht, JSON-bestandskeuze, portielabels. Oude daggegevens blijven behouden. Gezamenlijke geoptimaliseerde bereidingsvolgorde nog niet geïmplementeerd.
