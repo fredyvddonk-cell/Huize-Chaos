@@ -1,0 +1,1 @@
+V1.4.202.82: weekplanimport JSON met controle, hergebruik en overslaan bezette momenten; categorie verborgen bij persoonlijke recepten; stuks per portie verwijderd.
