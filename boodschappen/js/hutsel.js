@@ -161,7 +161,7 @@ function freezerHtml(q=''){
       <div class="item hutsel-item">
         <button class="freezer-take" type="button" onclick="decrementFreezerMeal(${x.id})">−1</button>
         <div class="main" onclick="editFreezerMeal(${x.id})" role="button"><div class="name">${esc(x.name)}</div><div class="meta">${x.portions} ${Number(x.portions)===1?'portie':'porties'}${x.frozenDate?' · '+esc(x.frozenDate):''}${x.note?' · '+esc(x.note):''}</div></div>
-        <button class="small" type="button" onclick="editFreezerMeal(${x.id})">Wijzig</button>
+        <button class="small" type="button" onclick="editFreezerMeal(${x.id})">Wijzig</button><button class="small" type="button" onclick="deleteFreezerMeal(${x.id})">Verwijder</button>
       </div>`).join('');
   const stockRows=stockItems.sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(x=>`
       <div class="item hutsel-item">
@@ -203,3 +203,5 @@ function bindFreezerEvents(){
   $('#freezerCancel').onclick=closeFreezerModal;
   $('#freezerModal').onclick=e=>{if(e.target.id==='freezerModal')closeFreezerModal();};
 }
+
+window.deleteFreezerMeal=id=>{const x=freezerMeals.find(m=>m.id===id);if(!x||!confirm(`Alle porties van ${x.name} verwijderen?`))return;freezerMeals=freezerMeals.filter(m=>m.id!==id);saveFreezerMeals();render();};
