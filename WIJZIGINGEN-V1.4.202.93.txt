@@ -1,0 +1,1 @@
+Afzonderlijke receptenexport en import; diagnose per Firebase-gegevensgroep; voorraadexport behouden. Firebase-regels ongewijzigd.
