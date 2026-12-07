@@ -371,3 +371,5 @@
 .hc96-section .hc96-compact .go{flex:none;width:auto!important}
 .hc96-group-detail{padding:8px 0;font-size:13px}.hc96-group-detail summary{cursor:pointer;font-weight:600;margin:6px 0}
 .hc97-pick{display:flex;align-items:center;gap:8px;margin:5px 0}.hc97-pick label{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.hc97-pick input[type=number]{width:64px;flex:none}.hc97-pick input[type=checkbox]{flex:none}
+
+.hc91-prep h3{margin:8px 0}.hc91-prep h4{margin:10px 0 3px}.hc98-pick{display:grid;grid-template-columns:minmax(0,1fr) 40px 24px 40px;align-items:center;gap:3px;min-height:44px;font-size:.9rem}.hc98-pick button{width:40px;height:40px;padding:0;border:1px solid #d9cbea;border-radius:8px;background:transparent;color:inherit;font-size:20px}.hc98-pick strong{text-align:center}.hc98-pick.chosen{color:#7954a8;font-weight:600}.hc98-pick button:disabled{opacity:.35}.hc91-prep-recipe small{display:block;margin-top:4px}

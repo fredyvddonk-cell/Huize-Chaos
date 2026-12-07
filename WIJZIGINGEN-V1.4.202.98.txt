@@ -1,0 +1,1 @@
+Compacte mealprep met plus/min, nulstart en lokale selectie. Compacte boodschappenregels en receptkeuze via R. Aantallen vormpjes in mealprep aangepast.
