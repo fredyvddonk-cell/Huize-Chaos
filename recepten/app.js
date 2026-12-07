@@ -1557,10 +1557,11 @@ function hc60BindIngredients(){const filter=detail.querySelector('#hc60Unlinked'
 
 // HC82: structured personal week import, preview before writing.
 function preparePersonalImport(raw){
- const data=JSON.parse(raw),slots={'Ontbijt zoet':'06:30','Ontbijt hartig':'10:00','Lunch':'12:30'};
- if(!Array.isArray(data.recipes)||!Array.isArray(data.meals)||(!data.meals.length&&!data.recipes.length))throw Error('Verwacht recipes en meals als lijsten.');
+ const data=JSON.parse(raw),snacks=data.snacks??[],slots={'Ontbijt zoet':'06:30','Ontbijt hartig':'10:00','Lunch':'12:30'};
+ if(!Array.isArray(data.recipes)||!Array.isArray(data.meals)||!Array.isArray(snacks)||(!data.meals.length&&!data.recipes.length&&!snacks.length))throw Error('Verwacht recipes en meals als lijsten.');
  const library=allRecipes(),existing=recipeWeekPlans(),added=[],lookup=new Map(),used=new Set(),plans=[],notes=[];
- for(const r of data.recipes){
+ for(const rawRecipe of data.recipes){
+  const r=rawRecipe&&['Snaai zoet','Snaai hartig'].includes(rawRecipe.mealKind)?{...rawRecipe,mealKind:'Snaaimomentjes',type:rawRecipe.mealKind==='Snaai zoet'?'Zoet':'Hartig'}:rawRecipe;
   if(!r||typeof r.title!=='string'||!r.title.trim()||(!slots[r.mealKind]&&r.mealKind!=='Snaaimomentjes')||!Number.isInteger(Number(r.servings))||Number(r.servings)<1||!Array.isArray(r.ingredients)||!r.ingredients.length||typeof r.directions!=='string')throw Error('Ongeldig recept: '+(r?.title||'?'));
   const key=r.mealKind+'|'+mealTitleKey(r.title);if(lookup.has(key))throw Error('Dubbel recept in import: '+r.title);
   let found=library.find(x=>mealKind(x)===r.mealKind&&mealTitleKey(x.title)===mealTitleKey(r.title));
@@ -1579,11 +1580,19 @@ function preparePersonalImport(raw){
   const items=scaledRecipe(r,1).ingredients||[];
   const ingredients=[...items,...(drink?[{ingredient:drink,qty:'250',unit:'ml'}]:[])].map((i,n)=>{const c=stockCoverage(i,i.stockProductId||'',/glutenvrij/i.test(i.ingredient)?'gf':'');return {id:String(n),qty:i.qty||'',unit:i.unit||'',ingredient:i.ingredient||'',memo:i.memo||'',done:false,ordered:false,shoppingSelected:!c.enough,stockEnough:!!c.enough,stockProductId:c.product?.id??'',stockLabel:c.label||'',shoppingQty:c.enough?'':[i.qty,i.unit].filter(Boolean).join(' '),store:c.product?.store||'',category:c.product?.category||''}});
   plans.push({id:crypto.randomUUID(),recipeId:String(r.id),title:r.title,week:isoWeekKey(new Date(date+'T12:00:00')),mealDate:date,mealSlot:slot,drink,servings:'1',gfPersons:1,ingredients,changedAt:Date.now()});
+ }
+ for(const m of snacks){
+  const week=m?.week, portions=Number(m?.portions),r=lookup.get('Snaaimomentjes|'+mealTitleKey(m?.title))||library.find(x=>mealKind(x)==='Snaaimomentjes'&&mealTitleKey(x.title)===mealTitleKey(m?.title));
+  if(!/^\d{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(week||'')||!Number.isInteger(portions)||portions<1||!r)throw Error('Ongeldig snaaimomentje: '+(m?.title||'?'));
+  const key=week+'|snack|'+mealTitleKey(r.title);if(used.has(key))throw Error('Dubbel snaaimomentje: '+r.title);used.add(key);
+  if(existing.some(p=>p.week===week&&String(p.recipeId)===String(r.id))){notes.push('Snaaimomentje bestaat al: '+r.title);continue;}
+  const ingredients=(scaledRecipe(r,portions).ingredients||[]).map((i,n)=>{const c=stockCoverage(i,i.stockProductId||'',/glutenvrij/i.test(i.ingredient)?'gf':'');return {id:String(n),qty:i.qty||'',unit:i.unit||'',ingredient:i.ingredient||'',memo:i.memo||'',done:false,ordered:false,shoppingSelected:!c.enough,stockEnough:!!c.enough,stockProductId:c.product?.id??'',stockLabel:c.label||'',shoppingQty:c.enough?'':[i.qty,i.unit].filter(Boolean).join(' '),store:c.product?.store||'',category:c.product?.category||''}});
+  plans.push({id:crypto.randomUUID(),recipeId:String(r.id),title:r.title,mealKind:'Snaaimomentjes',week,servings:String(portions),gfPersons:1,ingredients,changedAt:Date.now()});
  }return {added,plans,notes};
 }
 function showPersonalImport(){
  hideList();detail.innerHTML='<div class="panel bulk-recipe-panel"><h2>Weekplan importeren</h2><p>Plak een HC-weekplan (JSON). Bestaande recepten worden hergebruikt; bezette eetmomenten worden overgeslagen.</p><textarea id="hc82Text" rows="10" placeholder="Plak het weekplan hier"></textarea><div class="actions"><button class="btn primary" id="hc82Check">Controleren</button><button class="btn" id="hc82Back">Terug</button></div><div id="hc82Preview"></div></div>';
  const input=detail.querySelector('#hc82Text'),out=detail.querySelector('#hc82Preview');input.oninput=()=>out.replaceChildren();detail.querySelector('#hc82Back').onclick=()=>backListDirect(true);
- detail.querySelector('#hc82Check').onclick=()=>{try{const p=preparePersonalImport(input.value);out.innerHTML=`<h3>${p.added.length} nieuwe recepten · ${p.plans.length} maaltijden</h3>${p.notes.map(n=>`<div>${esc(n)}</div>`).join('')}${p.plans.map(m=>`<div>${esc(m.mealDate)} ${esc(m.mealSlot)} – ${esc(m.title)} ${esc(m.drink)}</div>`).join('')}<button class="btn primary" id="hc82Save">Importeren</button>`;out.querySelector('#hc82Save').onclick=()=>{try{const fresh=preparePersonalImport(input.value);if(fresh.notes.join('|')!==p.notes.join('|')||fresh.plans.length!==p.plans.length)throw Error('Planning gewijzigd. Controleer opnieuw.');saveCustom([...custom(),...fresh.added]);saveRecipeWeekPlans([...recipeWeekPlans(),...fresh.plans]);alert(`${fresh.added.length} recepten en ${fresh.plans.length} maaltijden toegevoegd.`);backListDirect(true);renderWeekMenu()}catch(e){out.textContent=e.message}}}catch(e){out.textContent=e.message}};
+ detail.querySelector('#hc82Check').onclick=()=>{try{const p=preparePersonalImport(input.value);out.innerHTML=`<h3>${p.added.length} nieuwe recepten · ${p.plans.length} maaltijden</h3>${p.notes.map(n=>`<div>${esc(n)}</div>`).join('')}${p.plans.map(m=>`<div>${esc(m.mealDate||m.week)} ${esc(m.mealSlot||'Snaaimomentje')} – ${esc(m.title)} ${esc(m.drink|| (m.mealDate?'':m.servings+' porties'))}</div>`).join('')}<button class="btn primary" id="hc82Save">Importeren</button>`;out.querySelector('#hc82Save').onclick=()=>{try{const fresh=preparePersonalImport(input.value);if(fresh.notes.join('|')!==p.notes.join('|')||fresh.plans.length!==p.plans.length)throw Error('Planning gewijzigd. Controleer opnieuw.');saveCustom([...custom(),...fresh.added]);saveRecipeWeekPlans([...recipeWeekPlans(),...fresh.plans]);alert(`${fresh.added.length} recepten en ${fresh.plans.length} maaltijden toegevoegd.`);backListDirect(true);renderWeekMenu()}catch(e){out.textContent=e.message}}}catch(e){out.textContent=e.message}};
 }
 document.querySelector('#importPersonalWeek')?.addEventListener('click',showPersonalImport);
