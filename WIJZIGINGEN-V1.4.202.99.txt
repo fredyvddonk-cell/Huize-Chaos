@@ -1,0 +1,1 @@
+Mealprep selecteren in weekmenu, maximum resterende porties, rondes afronden en laatste ronde corrigeren. Lokale opslag.
