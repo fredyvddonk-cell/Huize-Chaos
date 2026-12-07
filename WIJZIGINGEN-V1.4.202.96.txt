@@ -1,0 +1,1 @@
+Compacte persoonlijke weekkeuze: recepten gegroepeerd op recept-ID, porties opgeteld, volledige naamruimte, tijdelijke weektoevoeging verborgen. Onderliggende planningen behouden.
