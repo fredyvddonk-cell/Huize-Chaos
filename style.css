@@ -119,3 +119,5 @@ body{min-height:100dvh}
 .home-task-check input:checked+span{background:var(--purple-dark);border-color:var(--purple-dark)}
 .home-task-check input:checked+span::after{content:'✓';color:#fff;font-size:12px;font-weight:900;line-height:1}
 .home-check-row strong{min-width:0}
+
+.home-meal-group{border-top:1px solid #eee7f3}.home-meal-group summary{display:flex;align-items:center;gap:8px;min-height:35px;cursor:pointer;list-style:none;color:var(--purple-dark);font-size:13px}.home-meal-group summary::-webkit-details-marker{display:none}.home-meal-group summary strong{flex:1}.home-meal-group summary small{color:#817787;font-size:11px}.home-meal-chevron{font-size:17px;color:var(--purple)}.home-meal-group[open] .home-meal-chevron{transform:rotate(180deg)}.home-meal-group .home-menu-row,.home-meal-group .home-next-menu-row{margin-left:8px}
