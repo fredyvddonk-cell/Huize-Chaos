@@ -1,0 +1,1 @@
+Volledige back-up gebruikt de bestaande insight-collectie voor aankopen (kind=largePurchase) en categorieën. Ongebruikte purchases-collectie niet meer opvragen of herstellen. Firebase-regels ongewijzigd. Receptenexport behouden.
