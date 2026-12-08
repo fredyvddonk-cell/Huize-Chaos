@@ -381,3 +381,5 @@
 .hc104-empty label{display:flex;align-items:center;gap:8px;padding:5px 0}.hc104-jump{margin-bottom:8px;width:100%}.hc103-picnic,.week-eaten,.hc103-repeat{text-decoration:none!important}
 
 .week-meal-tabs{margin:0;gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}.week-meal-tabs .module-tab{padding:7px 2px;min-height:36px;font-size:12px}.week-menu-context{gap:6px}
+
+.hc106-normal{align-items:center;gap:6px}.hc106-normal>span{flex:1;min-width:0}.recipe-order-list [data-hc106-id] .hc103-p[hidden]{display:none!important}.recipe-order-list [data-hc106-id] .hc103-stock{font-size:.8rem;white-space:nowrap}.recipe-order-list .hc106-normal .hc103-p{flex-shrink:0}.recipe-order-list .hc106-normal.in-stock{background:transparent}
