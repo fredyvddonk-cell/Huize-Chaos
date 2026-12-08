@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=1.4.202.102">
-  <link rel="stylesheet" href="hc-theme.css?v=1.4.202.102">
+  <link rel="stylesheet" href="style.css?v=1.4.202.103">
+  <link rel="stylesheet" href="hc-theme.css?v=1.4.202.103">
 <script>if(new URLSearchParams(location.search).has('share-target'))location.replace('./boodschappen/'+location.search);</script>
 </head>
 <body>
@@ -20,7 +20,7 @@
         <img class="hc-wordmark-image" src="assets/huize-chaos-wordmark-v1111.png" alt="Huize Chaos">
       </a>
       <div class="home-top-actions">
-        <span class="hc-version">V1.4.202.102</span>
+        <span class="hc-version">V1.4.202.103</span>
         <span id="syncStatus" hidden>Verbinden…</span>
         <button class="home-icon-button" id="openGlobalSearch" type="button" aria-label="Zoeken in Huize Chaos" title="Zoeken">⌕</button>
         <button class="home-icon-button menu-button" id="openModuleMenu" type="button" aria-label="Modulemenu openen" title="Menu"><span></span><span></span><span></span></button>
@@ -56,7 +56,7 @@
     </section>
 
     <div id="homeHutselSignal" class="home-hutsel-signal" hidden></div>
-    <footer>Huize Chaos · V1.4.202.102</footer>
+    <footer>Huize Chaos · V1.4.202.103</footer>
   </main>
 
   <div class="hc-sheet-backdrop" id="moduleMenuBackdrop" hidden></div>
@@ -84,7 +84,7 @@
     </section>
   </div>
 
-<script src="recepten/recipes-data.js?v=1.4.202.102"></script>
+<script src="recepten/recipes-data.js?v=1.4.202.103"></script>
 <script>
 (function(){
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -229,7 +229,7 @@ function hcHouseRoom(item){
   function homeGroupedMeals(plans,box,row){
     const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.mealGroup));
     const groups={'Avondeten':[], 'Ontbijt':[], 'Lunch':[], 'Snaaimomentjes':[]};
-    plans.forEach(p=>groups[homeMealGroup(p)].push(p));
+    plans.forEach(p=>{const k=homeMealGroup(p);if(k==='Avondeten'){groups[k].push(p);return}const n=Number(p.servings??1);if(n<=0)return;const old=groups[k].find(x=>String(x.recipeId)===String(p.recipeId));if(old)old.servings+=n;else groups[k].push({...p,servings:n,title:String(p.title||'Recept').replace(/\s*\(week \d+ nieuw\)$/i,'')})});
     return (groups.Avondeten.map(row).join('')||'<div class="home-empty">Geen avondeten gepland.</div>')+Object.entries(groups).filter(([name])=>name!=='Avondeten').map(([name,items])=>`<details class="home-meal-group" data-meal-group="${name}" ${open.has(name)?'open':''}><summary><strong>${name}</strong><small>${items.length} opties</small><span class="home-meal-chevron" aria-hidden="true">⌄</span></summary>${items.map(row).join('')||'<div class="home-empty">Nog niets gepland.</div>'}</details>`).join('');
   }
   function renderWeekMenu(){
@@ -238,7 +238,7 @@ function hcHouseRoom(item){
     let allPlans=readJson('huize-chaos-recipe-weeks-v1',[]);allPlans=Array.isArray(allPlans)?allPlans:[];
     const plans=allPlans.filter(p=>p.week===key);
     if(!plans.length){box.innerHTML='<div class="home-empty">Nog geen gerechten gepland voor deze week.</div>'}else{
-      box.innerHTML=homeGroupedMeals(plans,box,plan=>`<div class="home-menu-row">${homeMealGroup(plan)==='Avondeten'?`<label class="home-menu-check" title="${plan.cooked?'Gekookt':'Nog niet gekookt'}"><input type="checkbox" data-week-cooked="${esc(plan.id)}" ${plan.cooked?'checked':''} aria-label="${plan.cooked?'Gekookt':'Markeer als gekookt'}: ${esc(plan.title||'Recept')}"><span aria-hidden="true"></span></label>`:''}<a class="home-menu-link" href="recepten/?hcnav=home&recipe=${encodeURIComponent(String(plan.recipeId||''))}"><strong>${esc(plan.title||'Recept')}</strong><span>›</span></a></div>`);
+      box.innerHTML=homeGroupedMeals(plans,box,plan=>`<div class="home-menu-row">${homeMealGroup(plan)==='Avondeten'?`<label class="home-menu-check" title="${plan.cooked?'Gekookt':'Nog niet gekookt'}"><input type="checkbox" data-week-cooked="${esc(plan.id)}" ${plan.cooked?'checked':''} aria-label="${plan.cooked?'Gekookt':'Markeer als gekookt'}: ${esc(plan.title||'Recept')}"><span aria-hidden="true"></span></label>`:''}<a class="home-menu-link" href="recepten/?hcnav=home&recipe=${encodeURIComponent(String(plan.recipeId||''))}"><strong>${esc(plan.title||'Recept')}${homeMealGroup(plan)!=='Avondeten'?' · '+esc(plan.servings)+'×':''}</strong><span>›</span></a></div>`);
       box.querySelectorAll('[data-week-cooked]').forEach(input=>input.addEventListener('change',()=>{
         const id=String(input.dataset.weekCooked||'');
         const current=readJson('huize-chaos-recipe-weeks-v1',[]);
@@ -259,7 +259,7 @@ function hcHouseRoom(item){
     const nextKey=nextIsoWeekKey(now),nextPlans=allPlans.filter(p=>p.week===nextKey);
     if(!nextPlans.length){nextPanel.hidden=true;nextBox.innerHTML='';return}
     const nextMatch=nextKey.match(/W(\d{2})$/);if(nextLabel)nextLabel.textContent=nextMatch?`week ${Number(nextMatch[1])}`:'volgende week';
-    nextBox.innerHTML=homeGroupedMeals(nextPlans,nextBox,plan=>`<a class="home-next-menu-row" href="recepten/?hcnav=home&recipe=${encodeURIComponent(String(plan.recipeId||''))}"><strong>${esc(plan.title||'Recept')}</strong><span>›</span></a>`);
+    nextBox.innerHTML=homeGroupedMeals(nextPlans,nextBox,plan=>`<a class="home-next-menu-row" href="recepten/?hcnav=home&recipe=${encodeURIComponent(String(plan.recipeId||''))}"><strong>${esc(plan.title||'Recept')}${homeMealGroup(plan)!=='Avondeten'?' · '+esc(plan.servings)+'×':''}</strong><span>›</span></a>`);
     nextPanel.hidden=false;
   }
 
@@ -303,9 +303,9 @@ function hcHouseRoom(item){
   window.addEventListener('pageshow',()=>{renderToday();renderWeekMenu();renderShoppingQuick()});window.addEventListener('storage',event=>{if(['huizeChaosPlannerV130','huizeChaosDailyRoutinesV132','huize-chaos-recipe-weeks-v1','household-products-v2'].includes(event.key)){renderToday();renderWeekMenu();renderShoppingQuick()}});window.addEventListener('huize-chaos-planner-changed',renderToday);
   try{const h=readJson('household-hutsel-v1',[]),el=document.getElementById('homeHutselSignal');if(Array.isArray(h)&&h.length){el.hidden=false;el.textContent=`Hutsel Frutsel · ${h.length} ${h.length===1?'ding':'dingen'} opmaken`;el.onclick=()=>location.href='boodschappen/?hcnav=home#hutsel'}}catch(e){}
 })();
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=1.4.202.102'))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=1.4.202.103'))}
 </script>
-<script src="home-firebase.js?v=1.4.202.102" type="module"></script>
-<script src="hc-sync-indicator.js?v=1.4.202.102"></script>
-<script src="hc-module-nav.js?v=1.4.202.102"></script></body>
+<script src="home-firebase.js?v=1.4.202.103" type="module"></script>
+<script src="hc-sync-indicator.js?v=1.4.202.103"></script>
+<script src="hc-module-nav.js?v=1.4.202.103"></script></body>
 </html>

@@ -1,0 +1,7 @@
+V1.4.202.103
+- Weekmenu avondeten: Picnic per ingrediënt, boodschappenkeuze en voorraadstatus direct aanpassen.
+- Favoriete avondrecepten met instelbare herhaaltermijn; nieuwe recepten als suggestie.
+- Diepvriesoverzicht combineert Voorraad en Hutsel Frutsel; expliciet gekoppelde items niet dubbel.
+- Startpagina: persoonlijke recepten gegroepeerd, volledige breedte, porties.
+- Gezinsplanner: afgeronde taken ingeklapt.
+- Hutsel Frutsel blijft optioneel.
