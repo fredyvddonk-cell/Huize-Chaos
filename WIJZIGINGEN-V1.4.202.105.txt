@@ -1,0 +1,1 @@
+Uniforme navigatie weekmenu/boodschappen, behoud week en open voorraadcontrole, herhaling op basis van kalenderweek, compactere maaltijdtabs.

@@ -981,3 +981,5 @@ body.hc-module-menu-open{overflow:hidden!important}
 .hc-sync-compact[data-sync-state="busy"]{color:#7353a5!important}
 .hc-sync-compact[data-sync-state="error"]{color:#a63b3b!important}
 .hc-sync-compact[data-sync-state="offline"]{color:#77717c!important}
+
+.hc105-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:8px 0;background:#ede7f5;border-radius:12px}.hc105-switch button{font:inherit;font-weight:650;font-size:14px;min-height:38px;padding:6px;border:0;border-radius:9px;background:transparent;color:#51445f;cursor:pointer}.hc105-switch button.active{background:#9075bd;color:white}

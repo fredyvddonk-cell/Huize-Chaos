@@ -438,3 +438,5 @@ function bindShoppingEvents() {
 
 // V1.3.116 - terug uit recept naar dezelfde plek in boodschappenlijst
 window.addEventListener('load',()=>{const wk=sessionStorage.getItem('hc-shopping-return-week');if(wk){selectedShoppingWeek=wk;localStorage.setItem('hc-shopping-selected-week',wk);sessionStorage.removeItem('hc-shopping-return-week');setTimeout(()=>{render();const y=Number(sessionStorage.getItem('hc-shopping-return-scroll')||0);sessionStorage.removeItem('hc-shopping-return-scroll');window.scrollTo(0,y)},80)}});
+
+document.querySelector('#hc105Week')?.addEventListener('click',()=>{sessionStorage.setItem('hc105-return-week',shoppingWeekKey());sessionStorage.setItem('hc-shopping-return-scroll',String(window.scrollY));location.href='../recepten/?hc104return=1&hcnav=1'});
