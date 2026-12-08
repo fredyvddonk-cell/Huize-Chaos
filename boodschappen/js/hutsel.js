@@ -116,10 +116,10 @@ function renderHutsel() {
     </section>`;
   const t=arr.filter(x=>x.useDate===today);
   const tm=arr.filter(x=>x.useDate===tomorrow);
-  content.innerHTML=`<div class="hutsel-intro"><strong>Wat moet eerst op?</strong><span>Restjes blijven los van je boodschappenlijst.</span></div>${section('Vandaag',t,'today')}${section('Morgen',tm,'tomorrow')}${freezerHtml(q)}`;
+  content.innerHTML=`<div class="hutsel-intro"><strong>Wat moet eerst op?</strong><span>Restjes blijven los van je boodschappenlijst.</span></div>${localStorage.getItem("hc104-hutsel-undo")?'<button class="small" onclick="hc104UndoHutsel()">Laatste selectie ongedaan maken</button>':''}${section('Vandaag',t,'today')}${section('Morgen',tm,'tomorrow')}${freezerHtml(q)}`;
 }
 window.finishHutsel=id=>{
-  hutselItems=hutselItems.filter(x=>x.id!==id);
+  const removed=hutselItems.find(x=>x.id===id);if(removed)localStorage.setItem("hc104-hutsel-undo",JSON.stringify({kind:"hutsel",item:removed}));hutselItems=hutselItems.filter(x=>x.id!==id);
   saveHutsel(); render();
 };
 window.editHutsel=id=>openHutselModal(hutselItems.find(x=>x.id===id));
@@ -177,7 +177,7 @@ window.openFreezerModal=openFreezerModal;
 window.editFreezerMeal=id=>openFreezerModal(freezerMeals.find(x=>x.id===id));
 window.decrementFreezerMeal=id=>{
   const x=freezerMeals.find(x=>x.id===id); if(!x)return;
-  x.portions=Math.max(0,Number(x.portions||0)-1);
+  localStorage.setItem("hc104-hutsel-undo",JSON.stringify({kind:"freezer",item:{...x}}));x.portions=Math.max(0,Number(x.portions||0)-1);
   if(x.portions===0) freezerMeals=freezerMeals.filter(m=>m.id!==id);
   saveFreezerMeals();render();
 };
@@ -205,3 +205,5 @@ function bindFreezerEvents(){
 }
 
 window.deleteFreezerMeal=id=>{const x=freezerMeals.find(m=>m.id===id);if(!x||!confirm(`Alle porties van ${x.name} verwijderen?`))return;freezerMeals=freezerMeals.filter(m=>m.id!==id);saveFreezerMeals();render();};
+
+window.hc104UndoHutsel=()=>{const u=JSON.parse(localStorage.getItem("hc104-hutsel-undo")||"null");if(!u)return;const a=u.kind==="freezer"?freezerMeals:hutselItems;const existing=a.find(x=>x.id===u.item.id);if(existing){if(u.kind==="freezer")existing.portions=Number(existing.portions||0)+1;existing.changedAt=Date.now()}else a.push({...u.item,portions:u.kind==="freezer"?1:u.item.portions,changedAt:Date.now()});localStorage.removeItem("hc104-hutsel-undo");if(u.kind==="freezer")saveFreezerMeals();else saveHutsel();render()};

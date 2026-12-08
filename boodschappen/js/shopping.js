@@ -265,7 +265,8 @@ window.saveSourceShoppingEdit=(type,id,index)=>{const qty=sourceEditQty.value.tr
 window.markOccasionBought=(eventId,visibleIndex,checked)=>{let events=[];try{events=JSON.parse(localStorage.getItem('huize-chaos-occasions-v1')||'[]')||[]}catch(_){}const e=events.find(x=>String(x.id)===String(eventId));if(!e)return;const visible=materializeOccasionShopping(e).filter(x=>(x.buyWeekOverride?x.buyWeek===shoppingWeekKey():weekContainsDate(shoppingWeekKey(),e.date))),target=visible[visibleIndex];if(!target)return;const key=String(target.text||'').toLowerCase();let actual=(e.shopping||[]).find(x=>String(x.text||'').toLowerCase()===key);if(!actual){actual={...target};(e.shopping??=[]).push(actual)}actual.done=Boolean(checked);e.shoppingCreated=true;localStorage.setItem('huize-chaos-occasions-v1',JSON.stringify(events));window.dispatchEvent(new Event('huize-chaos-occasions-changed'));window.syncHuizeChaosOccasions?.(events);render()}
 
 window.removeRecipeIngredientFromShopping=(id,index)=>changeRecipeShoppingGroup(id,index,i=>{i.shoppingSelected=false;i.done=false;i.shoppingRemovedAt=Date.now()});
-window.markRecipeIngredientBought=(id,index,checked)=>changeRecipeShoppingGroup(id,index,i=>{i.done=Boolean(checked)});
+function hc104BoughtIngredient(i){let p=products.find(x=>!x.temporary&&x.stockRole!=="hidden"&&recipeIngredientMatchesProduct(i.ingredient,x)&&String(x.id)===String(i.stockProductId))||products.find(x=>!x.temporary&&x.stockRole!=="hidden"&&recipeIngredientMatchesProduct(i.ingredient,x));if(!p){p=migrateProduct({id:Date.now()+products.length,name:i.ingredient,category:i.category||"Overig",store:i.store||"",stockRole:"standard",status:"In huis"});products.push(p)}p.status="In huis";i.stockProductId=p.id;save()}
+window.markRecipeIngredientBought=(id,index,checked)=>changeRecipeShoppingGroup(id,index,i=>{i.done=Boolean(checked);if(checked)hc104BoughtIngredient(i)});
 window.addEventListener('huize-chaos-recipe-weeks-changed',()=>{if(typeof page!=='undefined'&&page==='list')render()});
 window.addEventListener('huize-chaos-occasions-changed',()=>{if(typeof page!=='undefined'&&page==='list')render()});
 
@@ -381,6 +382,7 @@ window.markBought = (id, checked) => {
   const x = products.find(x => x.id === id);
   if (!x) return;
   x.done = Boolean(checked);
+  if(checked){x.status="In huis";x.temporary=false;if(x.stockRole==="hidden")x.stockRole="standard";}
   save();
   render();
 };
