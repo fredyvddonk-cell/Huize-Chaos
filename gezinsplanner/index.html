@@ -6,8 +6,8 @@
 <meta content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" name="viewport"/>
 <meta content="#957AC1" name="theme-color"/>
 <title>Gezinsplanner · Huize Chaos</title>
-<link href="style.css?v=1.4.202.109" rel="stylesheet"/>
-<link href="planner-v131.css?v=1.4.202.109" rel="stylesheet"/>
+<link href="style.css?v=1.4.202.110" rel="stylesheet"/>
+<link href="planner-v131.css?v=1.4.202.110" rel="stylesheet"/>
 <style>.library-task-row{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:10px}.library-add-button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:11px;background:#957ac1;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer}.library-add-button:active{transform:scale(.96)}.library-add-button.added{background:#e9e2f4;color:#7353a5;font-size:17px}.library-add-button:disabled{cursor:default}</style>
   <link rel="stylesheet" href="../hc-theme.css?v=1.4.163">
 <style>
@@ -169,7 +169,7 @@
 <a aria-label="Terug naar Huize Chaos" class="brand" href="../">
 <img class="hc-app-icon" alt="" src="../icons/icon-192.png"/><img alt="Huize Chaos" src="../assets/huize-chaos-wordmark-v1111.png"/>
 </a>
-<div class="topbar-meta"><span class="version">V1.4.202.109</span><span class="sync-status" id="syncStatus">Niet aangemeld</span></div>
+<div class="topbar-meta"><span class="version">V1.4.202.110</span><span class="sync-status" id="syncStatus">Niet aangemeld</span></div>
 </header>
 <section class="day-heading hc-page-heading"><div class="planner-heading-line"><h1>Gezinsplanner</h1><button aria-label="Kies een datum" class="calendar-picker-button planner-heading-calendar" id="plannerDateButton" title="Kies een datum" type="button"><span aria-hidden="true">📅</span></button><input aria-label="Kies een datum" class="planner-date-native-input" id="plannerDateSearch" tabindex="-1" type="date"/><div class="today-date planner-heading-date" id="todayDate"></div></div><h2 class="planner-view-title">Vandaag</h2><div class="date-search-status compact-date-status" id="plannerDateSearchStatus"></div><div class="item-list compact-date-results" hidden="" id="plannerDateSearchResults"></div><button class="date-search-clear" hidden="" id="plannerDateClear" type="button">Terug naar vandaag</button><button hidden="" id="plannerDateToday" type="button">Vandaag</button></section>
 <nav aria-label="Gezinsplanner onderdelen" class="planner-tabs planner-tabs-primary">
@@ -484,9 +484,9 @@ Kliko aan de straat" rows="9"></textarea>
 <p class="roster-help">Vul de vier weken van de periode in. Je invoer blijft bewaard wanneer je tussen weken of periodes wisselt. Tik pas op Rooster opslaan als je klaar bent.</p>
 <p class="roster-draft-status" id="rosterDraftStatus"></p>
 <div class="roster-days" id="rosterDays"></div>
-<div class="modal-actions roster-actions">
+<div class="roster-status-actions"><button class="secondary" id="rosterConfirmPeriod" type="button">Periode definitief maken</button><button class="secondary" id="rosterPlanPeriod" type="button">Periode terug naar gepland</button></div><p class="roster-help">Tik op Gepland of Definitief bij een dienst. Sla daarna het rooster op.</p><details class="roster-export"><summary>Outlook-export (.ics)</summary><p>Exporteer opgeslagen diensten. Gebruik twee aparte Outlook-agenda’s. Kies bij elke vervanging het volledige gewenste datumbereik en maak de betreffende agenda eerst leeg.</p><label>Vanaf <input type="date" id="rosterExportFrom"></label><label>Tot en met <input type="date" id="rosterExportTo"></label><label>Status <select id="rosterExportStatus"><option value="beide">Beide (twee bestanden)</option><option value="gepland">Gepland</option><option value="definitief">Definitief</option></select></label><button class="secondary" id="exportRoster" type="button">ICS downloaden</button></details><div class="modal-actions roster-actions">
 <button class="secondary" id="cancelRoster" type="button">Annuleren</button>
-<button class="secondary" id="exportRoster" type="button">In telefoonagenda zetten</button>
+
 <button class="primary" type="submit">Rooster opslaan</button>
 </div>
 </form>
@@ -548,7 +548,7 @@ Kliko aan de straat" rows="9"></textarea>
   </div>
 </div>
 
-<script src="app.js?v=1.4.202.109"></script>
-<script src="firebase.js?v=1.4.202.109" type="module"></script>
-<script src="../hc-module-nav.js?v=1.4.202.109"></script><script src="../hc-sync-indicator.js?v=1.4.202.109"></script></body>
+<script src="app.js?v=1.4.202.110"></script>
+<script src="firebase.js?v=1.4.202.110" type="module"></script>
+<script src="../hc-module-nav.js?v=1.4.202.110"></script><script src="../hc-sync-indicator.js?v=1.4.202.110"></script></body>
 </html>

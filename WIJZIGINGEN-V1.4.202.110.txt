@@ -1,0 +1,1 @@
+Geplande en definitieve diensten, status per dienst en per periode, afzonderlijke ICS-export. Bestaande diensten zonder status zijn gepland. Geen automatische serverkoppeling.

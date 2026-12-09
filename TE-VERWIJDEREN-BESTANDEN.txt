@@ -1,3 +1,6 @@
-Verwijder deze bestanden handmatig uit versie 108:
-gezinsplanner/outlook-auth.html
-gezinsplanner/outlook.js
+Verwijder deze bestanden uit versie 109 (serverfunctie niet nodig):
+firebase.json
+functions/calendar.js
+functions/calendar.test.js
+functions/index.js
+functions/package.json
