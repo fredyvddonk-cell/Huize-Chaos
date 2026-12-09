@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=1.4.202.107">
-  <link rel="stylesheet" href="hc-theme.css?v=1.4.202.107">
+  <link rel="stylesheet" href="style.css?v=1.4.202.108">
+  <link rel="stylesheet" href="hc-theme.css?v=1.4.202.108">
 <script>if(new URLSearchParams(location.search).has('share-target'))location.replace('./boodschappen/'+location.search);</script>
 </head>
 <body>
@@ -20,7 +20,7 @@
         <img class="hc-wordmark-image" src="assets/huize-chaos-wordmark-v1111.png" alt="Huize Chaos">
       </a>
       <div class="home-top-actions">
-        <span class="hc-version">V1.4.202.107</span>
+        <span class="hc-version">V1.4.202.108</span>
         <span id="syncStatus" hidden>Verbinden…</span>
         <button class="home-icon-button" id="openGlobalSearch" type="button" aria-label="Zoeken in Huize Chaos" title="Zoeken">⌕</button>
         <button class="home-icon-button menu-button" id="openModuleMenu" type="button" aria-label="Modulemenu openen" title="Menu"><span></span><span></span><span></span></button>
@@ -56,7 +56,7 @@
     </section>
 
     <div id="homeHutselSignal" class="home-hutsel-signal" hidden></div>
-    <footer>Huize Chaos · V1.4.202.107</footer>
+    <footer>Huize Chaos · V1.4.202.108</footer>
   </main>
 
   <div class="hc-sheet-backdrop" id="moduleMenuBackdrop" hidden></div>
@@ -71,7 +71,7 @@
       <a href="aankopen/?hcnav=home"><span><strong>Aankopen</strong><small>Bonnen en garantie</small></span><b>›</b></a>
       <a href="notities/?hcnav=home"><span><strong>Mijn notities</strong><small>Persoonlijke notities</small></span><b>›</b></a>
       <a href="gelegenheden/?hcnav=home"><span><strong>Feestdagen &amp; gelegenheden</strong><small>Gasten, aankopen en kosten</small></span><b>›</b></a>
-      <a href="backup/"><span><strong>Back-up en herstel</strong><small>Alle HC-gegevens veilig bewaren</small></span><b>›</b></a>
+      <a href="backup/"><span><strong>Importeren, exporteren en koppelingen</strong><small>Back-up, recepten, voorraad en Outlook</small></span><b>›</b></a>
       <a href="boodschappen/?hcnav=home&page=manage"><span><strong>Beheer &amp; instellingen</strong><small>Huize Chaos beheren</small></span><b>›</b></a>
     </nav>
   </aside>
@@ -84,7 +84,7 @@
     </section>
   </div>
 
-<script src="recepten/recipes-data.js?v=1.4.202.107"></script>
+<script src="recepten/recipes-data.js?v=1.4.202.108"></script>
 <script>
 (function(){
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -303,9 +303,9 @@ function hcHouseRoom(item){
   window.addEventListener('pageshow',()=>{renderToday();renderWeekMenu();renderShoppingQuick()});window.addEventListener('storage',event=>{if(['huizeChaosPlannerV130','huizeChaosDailyRoutinesV132','huize-chaos-recipe-weeks-v1','household-products-v2'].includes(event.key)){renderToday();renderWeekMenu();renderShoppingQuick()}});window.addEventListener('huize-chaos-planner-changed',renderToday);
   try{const h=readJson('household-hutsel-v1',[]),el=document.getElementById('homeHutselSignal');if(Array.isArray(h)&&h.length){el.hidden=false;el.textContent=`Hutsel Frutsel · ${h.length} ${h.length===1?'ding':'dingen'} opmaken`;el.onclick=()=>location.href='boodschappen/?hcnav=home#hutsel'}}catch(e){}
 })();
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=1.4.202.107'))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=1.4.202.108'))}
 </script>
-<script src="home-firebase.js?v=1.4.202.107" type="module"></script>
-<script src="hc-sync-indicator.js?v=1.4.202.107"></script>
-<script src="hc-module-nav.js?v=1.4.202.107"></script></body>
+<script src="home-firebase.js?v=1.4.202.108" type="module"></script>
+<script src="hc-sync-indicator.js?v=1.4.202.108"></script>
+<script src="hc-module-nav.js?v=1.4.202.108"></script></body>
 </html>

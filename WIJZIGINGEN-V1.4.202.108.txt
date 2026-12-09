@@ -1,0 +1,3 @@
+GitHub summary: Add optional personal Outlook roster synchronization and centralize import/export links.
+Microsoft Entra: registreer een app voor persoonlijke Microsoft-accounts, voeg platform Single-page application toe met de exacte redirect URI op de HC Outlook-pagina, en delegated Microsoft Graph Calendars.ReadWrite. Geen client secret. Vul de application ID in HC in.
+Browser-only: planner moet online open zijn; sessie kan opnieuw aanmelden vereisen. Geen achtergrondserver. Alleen eigen toekomstige diensten met begin/eindtijd; Vrij en School uitgesloten voor zover niet als werkdienst met tijden opgeslagen. Alleen gemarkeerde HC-events worden verwijderd. Ontkoppelen laat events staan. Geen live Microsoft-test uitgevoerd.
