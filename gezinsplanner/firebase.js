@@ -65,7 +65,7 @@ function applyCombined(){
   applyingCloud=false;
   cloudReady=true;
   setStatus('Gesynchroniseerd','online');
-  if(unsaved.length||legacyRemote||pendingHome.length)scheduleSync();else window.hcOutlookReady?.();
+  if(unsaved.length||legacyRemote||pendingHome.length)scheduleSync();
 }
 
 async function syncNow(){
@@ -222,4 +222,4 @@ signInButton.addEventListener('click',async()=>{try{await signInWithPopup(auth,p
 signOutButton.addEventListener('click',()=>signOut(auth));
 document.getElementById('copyAccessUid').addEventListener('click',async()=>{await navigator.clipboard.writeText(accessUid.textContent);document.getElementById('copyAccessUid').textContent='Gekopieerd'});
 getRedirectResult(auth).catch(console.error);
-onAuthStateChanged(auth,currentUser=>{user=currentUser;window.hcOutlookReset?.();cloudReady=false;stopAll();if(!currentUser){role='';showSignedOut();return}openFor(currentUser).catch(error=>{console.error('Gezinsplanner diagnose',error);message.textContent=diagnosticText(error);setStatus('Toegangsfout','error')})});
+onAuthStateChanged(auth,currentUser=>{user=currentUser;cloudReady=false;stopAll();if(!currentUser){role='';showSignedOut();return}openFor(currentUser).catch(error=>{console.error('Gezinsplanner diagnose',error);message.textContent=diagnosticText(error);setStatus('Toegangsfout','error')})});

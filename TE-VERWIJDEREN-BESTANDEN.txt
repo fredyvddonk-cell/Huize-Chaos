@@ -1,0 +1,3 @@
+Verwijder deze bestanden handmatig uit versie 108:
+gezinsplanner/outlook-auth.html
+gezinsplanner/outlook.js
