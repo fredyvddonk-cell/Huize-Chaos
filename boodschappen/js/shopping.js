@@ -38,7 +38,7 @@ function renderHcWeekCheck(){
   const groupedRows=[...groups].map(([place,items])=>`<section class="hc-weekcheck-place"><h3 style="margin:12px 0 5px;font-size:1rem">${esc(place)}</h3>${items.map(p=>`<label style="display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid #ddd"><input type="checkbox" ${state.checked[String(p.id)]?'checked':''} onchange="hcToggleWeekCheck(${JSON.stringify(p.id)},this.checked)"><span>${esc(p.name)}</span></label>`).join('')}</section>`).join('');
   const count=rows.filter(p=>state.checked[String(p.id)]).length;
   const expanded=localStorage.getItem('hc-weekcheck-expanded')==='yes';
-  host.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong id="hcWeekCheckCounter">Weekboodschappen · ${count}/${rows.length} in huis</strong><button type="button" onclick="hcToggleWeekPanel()">${expanded?'Verbergen':'Controleren'}</button></div>`+
+  host.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong id="hcWeekCheckCounter">Weekboodschappen · ${count}/${rows.length} in huis</strong><button type="button" class="hc117-check" onclick="hcToggleWeekPanel()">${expanded?'Verbergen':'Controleren'}</button></div>`+
     (expanded?`<p style="margin:6px 0">Vink aan wat je al in huis hebt. Niet aangevinkt = nog controleren of kopen. Maaltijdvoorraad staat hier niet tussen.</p><div style="max-height:310px;overflow:auto">${groupedRows}</div><button type="button" onclick="hcAddWeekMissing()">Niet-afgevinkte producten op boodschappenlijst zetten</button>`:'');
 }
 
@@ -181,7 +181,7 @@ let selectedShoppingWeek=localStorage.getItem('hc-shopping-selected-week')||curr
 if(!isoWeekMonday(selectedShoppingWeek))selectedShoppingWeek=currentShoppingWeekKey();
 function shoppingWeekKey(){return selectedShoppingWeek}
 function eventWeekKey(date){return date?isoWeekKeyFromDate(date):currentShoppingWeekKey()}
-function weekLabel(){const [year,week]=shoppingWeekKey().split('-W');return `Week ${Number(week)}${year!==String(new Date().getFullYear())?` · ${year}`:''}`}
+function weekLabel(){const [year,week]=shoppingWeekKey().split('-W');return `Week ${Number(week)} · ${year}`}
 function shiftShoppingWeek(delta){const monday=isoWeekMonday(selectedShoppingWeek)||isoWeekMonday(currentShoppingWeekKey());monday.setUTCDate(monday.getUTCDate()+Number(delta||0)*7);selectedShoppingWeek=isoWeekKeyFromDate(monday);localStorage.setItem('hc-shopping-selected-week',selectedShoppingWeek);localStorage.removeItem('hc-shopping-week-offset');render()}
 function inferShoppingMeta(name){const n=String(name||'').toLowerCase();const p=products.find(x=>String(x.name||'').toLowerCase()===n)||products.find(x=>n.includes(String(x.name||'').toLowerCase())||String(x.name||'').toLowerCase().includes(n));return {category:p?.category||'Overig',store:p?.store||'Overig',status:p?.status||'Niet in huis'} }
 function recipeWeekPlans(){try{return window.hc101Plans(JSON.parse(localStorage.getItem('huize-chaos-recipe-weeks-v1')||'[]'))}catch(_){return[]}}

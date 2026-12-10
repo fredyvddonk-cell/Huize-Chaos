@@ -1662,3 +1662,7 @@ button.receipt-view-product{width:100%;text-align:left;background:transparent;bo
 body.insight-page .search-wrap{display:flex!important}body:not(.shopping-page) #hcWeeklyCheck{display:none!important}
 
 .hc68-group{border:1px solid #ddd4e8;border-radius:12px;padding:12px;margin:8px 0}.hc68-group summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px}.hc68-line{padding:8px 0;border-top:1px solid #eee}.hc68-tools{display:grid;gap:8px;margin:12px 0}.hc68-tools select{width:100%}.hc68-line label{font-size:.85em}
+
+.tabs-primary{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px minmax(0,1fr)!important;gap:4px!important;padding:4px!important;background:#ede7f5!important;border-radius:12px!important}.tabs-primary .hc117-week-tab{border:0;background:transparent;color:#51445f;font:inherit;font-weight:800;font-size:13px;border-radius:9px;min-width:0;padding:8px 3px;cursor:pointer}.tabs-primary .tab{font-size:13px!important;padding:8px 3px!important;min-width:0}.hc117-check{border:1px solid #e3dbea;background:#fff;color:#7353a5;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
+
+.tabs-primary{grid-template-columns:repeat(3,minmax(0,1fr))!important;position:relative}.tabs-primary .shopping-section-menu{position:absolute!important;left:calc(66.666% - 28px);top:4px;width:28px;min-width:0!important}.tabs-primary .tab[data-page="stock"]{padding-right:28px!important}.tabs-primary .hc117-week-tab{grid-column:3}.tabs-primary .shopping-section-menu>summary{width:28px!important}

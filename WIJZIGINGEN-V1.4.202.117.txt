@@ -1,0 +1,1 @@
+Weekmenu: centrale keuze Plannen/Mealprep, weekinfo bovenaan, compacte receptkeuze, geen startknop tijdens plannen. Boodschappen: directe terugkoppeling naar weekmenu, dubbele balk weg. Bereiding: stapnummering opgeschoond in weergave.
