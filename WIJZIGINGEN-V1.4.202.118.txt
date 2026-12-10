@@ -1,0 +1,8 @@
+V1.4.202.118 – Eerste proefversie automatische weekplanning
+- Recept kiezen / Gereed in weekmenu; Nieuw recept in bibliotheek.
+- Receptkeuze gegroepeerd op basisgroep of recepttype.
+- Avondeten: uitsluitend gemarkeerde herhalingen uit vier weken eerder.
+- Proefmaand starten vanaf gekozen week; per week ontbrekende porties aanvullen met ingebouwde glutenvrije recepten, met geschatte kosten en aanwezige voorraad als rangschikking.
+- Beoordeling per gepland persoonlijk recept; na vier weken uitsluitend positief beoordeelde ingebouwde recepten automatisch plannen.
+- Hele receptbatches; bestaande planning blijft staan.
+Beperkingen: basisgroepen zijn geen gekoppelde masterrecepten; geen volledige verpakkingsoptimalisatie, actuele bonprijzen of hoeveelheidsvoorraad. Proefstart lokaal. Geen end-to-end browsertest of Firebase/Picnic-test uitgevoerd.
