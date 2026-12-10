@@ -1,0 +1,1 @@
+Weekmenu: compacte navigatie, vier inklapbare maaltijdcategorieën standaard gesloten, aantallen, weekinfo en voorraad gegroepeerd, printericoon. Bestaande planningslogica behouden.
