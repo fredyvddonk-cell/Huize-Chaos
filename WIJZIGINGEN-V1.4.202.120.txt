@@ -1,0 +1,7 @@
+V1.4.202.120 – Vast eetpatroon en drinken
+- Vast ontbijt en vaste lunch kiezen via Vast bij het recept; zeven porties aanvullen in lege categorieën bij navigatie naar volgende week of via overnemen.
+- Bestaande planning en beoordelingen behouden; automatische proefmaand vervangen door vaste maaltijden. Nieuwe recepten handmatig kiezen.
+- Basisontbijt zoete kwark met glutenvrije havermout toevoegen op verzoek.
+- Snaaien heet Avondsnack in weekmenu.
+- Drinkwidget op HC-startscherm met water, koffie, correcties, instelbare hoeveelheden en lokale daghistorie. Inklapbaar; geen Android-widget of cloudsync.
+- Cacheversie vernieuwd. JavaScript syntaxis gecontroleerd; geen browser- of Firebase-integratietest uitgevoerd.
