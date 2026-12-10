@@ -1,0 +1,1 @@
+Verbeterde receptimport: stengels, gesplitste kruiden, afgebroken hoeveelheidsregels en filet-spelling. Regressietest met 13 ingrediënten voor PDF-tekst, foto-tekst en bulkinvoer. Bestaande recepten niet automatisch gewijzigd.

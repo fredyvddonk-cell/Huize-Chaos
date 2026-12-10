@@ -244,12 +244,28 @@ function bindEdit(){bindCommonEdit();detail.querySelector('#save').onclick=()=>{
 function showReview(){edited.ingredients=hc61SplitItems(edited.ingredients||[]);detail.innerHTML=`<div class="detail-head"><div><div class="review-label">Te controleren</div><h2>${esc(edited.title||'Gedeeld recept')}</h2><small>${esc(sourceLabel(edited))}</small></div><div class="actions"><button class="btn" id="backList">Terug</button></div></div><div class="review-note">Controleer het recept. Je kunt dit nu doen of later op een ander apparaat.</div>${editForm(edited,true)}`;detail.querySelector('#backList').onclick=()=>{savePendingEdit();backList()};bindCommonEdit();detail.querySelector('#keepPending').onclick=()=>{savePendingEdit();backList()};detail.querySelector('#approve').onclick=approvePending;detail.querySelector('#deletePending').onclick=()=>{const id=String(current).replace('pending:','');savePending(pending().filter(x=>String(x.id)!==id));backList()}}
 function savePendingEdit(){const id=String(current).replace('pending:','');const a=pending(),i=a.findIndex(x=>String(x.id)===id);if(i>=0){a[i]={...edited,id};savePending(a)}}
 function approvePending(){readClassificationEdits();if(mealKind(edited)!=='Avondeten'&&(edited.ingredients||[]).some(window.hc101Generic)&&!confirm('Gebruik concrete groenten. Toch opslaan?'))return;if(allRecipes().some(r=>mealTitleKey(r.title)===mealTitleKey(edited.title)&&mealKind(r)===mealKind(edited))&&!confirm("Een recept met deze naam en dit eetmoment bestaat al. Toch toevoegen?"))return;edited.directions=stripIngredientAmountsFromDirections(edited.directions,edited.ingredients);if(!edited.title.trim()){alert('Vul eerst een titel in.');return}const id=String(current).replace('pending:',''),clean={...edited,id:'import-'+id,title:edited.title.trim(),ingredients:(edited.ingredients||[]).filter(x=>x.ingredient.trim()),status:'approved',imported:true};clean.addedAt=clean.addedAt||Date.now();saveCustom([...custom(),clean]);savePending(pending().filter(x=>String(x.id)!==id));current=clean.id;edited=JSON.parse(JSON.stringify(clean));showView('ingredients')}
-function parseIngredient(line){let s=String(line||'').replace(/^[-•*]\s*/,'').trim();const m=s.match(/^(\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])?(?:\s*(g|gr|kg|ml|cl|dl|l|el|tl|eetlepel(?:s)?|theelepel(?:s)?|stuks?|stuk|krop|kroppen|bos|bossen|bol|bollen|blik(?:je)?|zak(?:je)?|teen|tenen|teentje|teentjes|snuf(?:je)?)(?=\s|$))?\s*(.*)$/i);return hc58Ingredient({qty:(m?.[1]||'').replace(',','.'),unit:(m?.[2]||'').replace(/eetlepels?/i,'el').replace(/theelepels?/i,'tl'),ingredient:(m?.[3]||s).trim(),memo:''})}
+function parseIngredient(line){let s=String(line||'').replace(/^[-•*]\s*/,'').trim();const m=s.match(/^(\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])?(?:\s*(g|gr|kg|ml|cl|dl|l|el|tl|eetlepel(?:s)?|theelepel(?:s)?|stuks?|stuk|stengels?|gram|krop|kroppen|bos|bossen|bol|bollen|blik(?:je)?|zak(?:je)?|teen|tenen|teentje|teentjes|snuf(?:je)?)(?=\s|$))?\s*(.*)$/i);return hc58Ingredient({qty:(m?.[1]||'').replace(',','.'),unit:(m?.[2]||'').replace(/eetlepels?/i,'el').replace(/theelepels?/i,'tl'),ingredient:(m ? m[3] : s).trim(),memo:''})}
 function hc58Ingredient(item){let unit=String(item.unit||'').toLowerCase(),ingredient=hc58Clean(String(item.ingredient||'')); if(/^(?:stuks?|stuk\(s\))$/.test(unit)||!unit){const m=ingredient.match(/^(.*?)\s+(krop|kroppen|bos|bossen|bol|bollen)$/i);if(m&&item.qty){ingredient=m[1];unit=m[2].toLowerCase()}else if(/^stuks?$|^stuk\(s\)$/.test(unit))unit=''}if(item.qty==='1'&&/^elstar appels$/i.test(ingredient))ingredient=ingredient.replace(/appels$/i,'appel');return {...item,unit,ingredient}}
-function hc58Split(line){const text=hc58Clean(line).trim();const m=text.match(/^((?:(?:zwarte|witte|zwarte gemalen|gemalen zwarte)\s+)?peper|zout)\s*(?:,\s*(?:en\s+)?|\s+en\s+|\s*&\s*|\s*\/\s*)((?:(?:zwarte|witte|gemalen zwarte)\s+)?peper|zout)(?:\s+naar smaak)?[.]?$/i);if(m&&/zout/i.test(m[1])!==/zout/i.test(m[2]))return [m[1],m[2]];return text.split(/\s+en\s+(?=\d+(?:[.,]\d+)?\s+(?:g|gram|kg|ml|el|tl|stuks?|teentjes?|krop|bos|bol)\b)/i)}
-function hc58Clean(text){return String(text||'').replace(/ﬁ/g,'fi').replace(/ﬂ/g,'fl').replace(/\bfi\s+jn\b/gi,'fijn').replace(/\bkno\s+fl\s*ook\b/gi,'knoflook').replace(/\s+([,.;:!?])/g,'$1')}
+function hc58Split(line){
+  const text=hc58Clean(line).trim();
+  const amount=String.raw`(?:\d+(?:[.,]\d+)?|[¼½¾⅓⅔])\s*(?:g|gram|kg|ml|el|tl|stuks?|stengels?|teentjes?|tenen?|krop|bos|bol|zakjes?)\b`;
+  const seasoning=String.raw`(?:(?:zwarte|witte|gemalen)\s+)*peper\b|zout\b`;
+  return text.split(new RegExp(String.raw`(?:,\s*(?:en\s+)?|\s+en\s+|\s*&\s*|\s*/\s*)(?=(?:${amount}|${seasoning}))`,'i')).map(x=>x.trim()).filter(Boolean);
+}
+function hc114IngredientLines(lines){
+  const out=[];
+  for(const raw of lines){
+    const line=hc58Clean(raw).trim();if(!line)continue;
+    const prev=out[out.length-1];
+    if(prev && !looksLikeAmountLine(line) && !/^\d|^[¼½¾⅓⅔]/.test(line) && (looksLikeAmountLine(prev)||/\b(?:g|gram|kg|ml|el|tl|stengels?|teentjes?)$/i.test(prev))){out[out.length-1]=prev+' '+line;}
+    else out.push(line);
+  }
+  return out.flatMap(hc58Split);
+}
 
-function parseSharedText(payload){const raw=[payload.title,payload.text].filter(Boolean).join('\n').replace(/\r/g,'').trim(),url=payload.url||raw.match(/https?:\/\/\S+/)?.[0]||'';const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean).filter(x=>!/^https?:\/\//.test(x));let title=(payload.title||lines[0]||'Gedeeld recept').replace(/https?:\/\/\S+/g,'').trim();let ingStart=lines.findIndex(x=>/^ingred/i.test(x)),dirStart=lines.findIndex(x=>/^(bereiding|bereidingswijze|werkwijze|instructies?)/i.test(x));let ingLines=[],directions='';if(ingStart>=0){const end=dirStart>ingStart?dirStart:lines.length;ingLines=lines.slice(ingStart+1,end)}if(dirStart>=0)directions=lines.slice(dirStart+1).join('\n');else if(lines.length>1&&ingStart<0)directions=lines.slice(1).join('\n');return{id:crypto.randomUUID(),title,servings:'',ingredients:ingLines.flatMap(hc58Split).map(parseIngredient).filter(x=>x.ingredient),directions,sourceUrl:url,source:sourceFromUrl(url),status:'pending',sharedAt:new Date().toISOString()}}
+function hc58Clean(text){return String(text||'').replace(/ﬁ/g,'fi').replace(/ﬂ/g,'fl').replace(/\bfi\s+jn\b/gi,'fijn').replace(/\b(?:(kipdij|kip|vis)\s*)?fi\s*lets?\b/gi,(m)=>m.replace(/\s+/g,'')).replace(/\bkno\s+fl\s*ook\b/gi,'knoflook').replace(/\s+([,.;:!?])/g,'$1')}
+
+function parseSharedText(payload){const raw=[payload.title,payload.text].filter(Boolean).join('\n').replace(/\r/g,'').trim(),url=payload.url||raw.match(/https?:\/\/\S+/)?.[0]||'';const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean).filter(x=>!/^https?:\/\//.test(x));let title=(payload.title||lines[0]||'Gedeeld recept').replace(/https?:\/\/\S+/g,'').trim();let ingStart=lines.findIndex(x=>/^ingred/i.test(x)),dirStart=lines.findIndex(x=>/^(zo maak je het!?|aan de slag|bereiding|bereidingswijze|werkwijze|instructies?)/i.test(x));let ingLines=[],directions='';if(ingStart>=0){const end=dirStart>ingStart?dirStart:lines.length;ingLines=lines.slice(ingStart+1,end)}if(dirStart>=0)directions=lines.slice(dirStart+1).join('\n');else if(lines.length>1&&ingStart<0)directions=lines.slice(1).join('\n');return{id:crypto.randomUUID(),title,servings:'',ingredients:hc114IngredientLines(ingLines).map(parseIngredient).filter(x=>x.ingredient),directions,sourceUrl:url,source:sourceFromUrl(url),status:'pending',sharedAt:new Date().toISOString()}}
 function sourceFromUrl(url){try{const h=new URL(url).hostname.toLowerCase();if(h.includes('picnic'))return 'Picnic';if(h.includes('ah.nl'))return 'Allerhande';return h.replace(/^www\./,'')}catch(_){return 'Gedeeld'}}
 function findRecipeJson(value){if(!value)return null;if(Array.isArray(value)){for(const x of value){const f=findRecipeJson(x);if(f)return f}}else if(typeof value==='object'){const t=value['@type'];if(t==='Recipe'||(Array.isArray(t)&&t.includes('Recipe')))return value;if(value['@graph'])return findRecipeJson(value['@graph'])}return null}
 function instructionText(v){if(Array.isArray(v))return v.map(x=>typeof x==='string'?x:(x?.text||x?.name||instructionText(x?.itemListElement))).filter(Boolean).join('\n');if(typeof v==='string')return v;return v?.text||''}
@@ -1233,7 +1249,7 @@ function bulkFractionNumber(value){
 }
 function looksLikeAmountLine(line){
   const s=String(line||'').trim();
-  return /^(?:\d+(?:[.,]\d+)?|\d+\s*[¼½¾⅓⅔⅛⅜⅝⅞]|[¼½¾⅓⅔⅛⅜⅝⅞]|\d+\/\d+)(?:\s+(?:g|gr|gram|kg|ml|cl|dl|l|el|tl|eetlepel(?:s)?|theelepel(?:s)?|stuks?|stuk(?:\(s\))?|blik(?:je)?s?|zak(?:je)?s?|teen|tenen|teentje|teentjes|snuf(?:je)?))?$/i.test(s)||/^naar smaak$/i.test(s);
+  return /^(?:\d+(?:[.,]\d+)?|\d+\s*[¼½¾⅓⅔⅛⅜⅝⅞]|[¼½¾⅓⅔⅛⅜⅝⅞]|\d+\/\d+)(?:\s+(?:g|gr|gram|kg|ml|cl|dl|l|el|tl|eetlepel(?:s)?|theelepel(?:s)?|stuks?|stengels?|stuk(?:\(s\))?|blik(?:je)?s?|zak(?:je)?s?|teen|tenen|teentje|teentjes|snuf(?:je)?))?$/i.test(s)||/^naar smaak$/i.test(s);
 }
 function parseBulkAmount(line){
   const s=String(line||'').trim();
@@ -1249,7 +1265,7 @@ function cleanBulkLines(text){
   }).filter(Boolean).filter(x=>!/^\(?bevat\s*:/i.test(x)&&!/^niet inbegrepen in (?:jouw|je) bezorging$/i.test(x));
 }
 function parseBulkIngredients(text){
-  let lines=cleanBulkLines(text).flatMap(hc58Split).filter(x=>!/^ingrediënten?$/i.test(x)&&!/^bereiding(?:swijze)?$/i.test(x)&&!/^waarschijnlijk al in huis$/i.test(x));
+  let lines=hc114IngredientLines(cleanBulkLines(text)).filter(x=>!/^ingrediënten?$/i.test(x)&&!/^bereiding(?:swijze)?$/i.test(x)&&!/^waarschijnlijk al in huis$/i.test(x));
   const out=[];
   for(let i=0;i<lines.length;){
     const line=lines[i],next=lines[i+1],after=lines[i+2];
@@ -1257,7 +1273,7 @@ function parseBulkIngredients(text){
     if(looksLikeAmountLine(line)&&next&&!looksLikeAmountLine(next)){
       const a=parseBulkAmount(line);out.push({qty:a.qty,unit:a.unit,ingredient:next,memo:'',warning:false});i+=2;continue;
     }
-    if(!looksLikeAmountLine(line)&&next&&looksLikeAmountLine(next)){
+    if(!looksLikeAmountLine(line)&&!/^\d/.test(line)&&next&&looksLikeAmountLine(next)){
       const a=parseBulkAmount(next);
       // Bij gekopieerde sites staat de productnaam soms nogmaals na de hoeveelheid.
       if(after&&after.toLocaleLowerCase('nl')===line.toLocaleLowerCase('nl'))i++;
@@ -1387,10 +1403,10 @@ function cleanPicnicOcrText(text){
     .replace(/\bot de\b/gi,'tot de');
 }
 function normalizeOcrLines(text){return String(text||'').replace(/\r/g,'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)}
-function looksAmount(s){return /(?:^|\s)(?:\d+(?:[.,]\d+)?|[¼½¾⅓⅔])\s*(?:g|gr|kg|ml|cl|dl|l|el|tl|stuks?|stuk|tenen?|blik(?:je)?s?|zak(?:je)?s?)\b/i.test(s)||/naar smaak/i.test(s)}
+function looksAmount(s){return /(?:^|\s)(?:\d+(?:[.,]\d+)?|[¼½¾⅓⅔])\s*(?:g|gr|kg|ml|cl|dl|l|el|tl|stuks?|stuk|stengels?|teentjes?|tenen?|blik(?:je)?s?|zak(?:je)?s?)\b/i.test(s)||/naar smaak/i.test(s)}
 function parsePicnicIngredientLine(line){
   let s=String(line||'').replace(/^[•\-–]\s*/,'').trim();
-  let m=s.match(/^(.*?)(\d+(?:[.,]\d+)?|[¼½¾⅓⅔])\s*(g|gr|kg|ml|cl|dl|l|el|tl|stuks?|stuk|tenen?|blik(?:je)?s?|zak(?:je)?s?)\s*$/i);
+  let m=s.match(/^(.*?)(\d+(?:[.,]\d+)?|[¼½¾⅓⅔])\s*(g|gr|kg|ml|cl|dl|l|el|tl|stuks?|stuk|stengels?|teentjes?|tenen?|blik(?:je)?s?|zak(?:je)?s?)\s*$/i);
   if(m&&m[1].trim())return {qty:m[2].replace(',','.'),unit:m[3],ingredient:m[1].trim(),memo:''};
   m=s.match(/^(.*?)(naar smaak)\s*$/i);if(m&&m[1].trim())return {qty:'',unit:'',ingredient:m[1].trim(),memo:'naar smaak'};
   return parseIngredient(s)
@@ -1402,25 +1418,25 @@ function parsePicnicOcr(texts){
   for(const l of lines){if(skip.test(l)||looksAmount(l)||/^\d+[.)]?$/.test(l)||l.length<8)continue;if(/[.!?]$/.test(l)&&l.length>55)continue;if(l.length>=12&&l.length<=90){title=l;break}}
   const directionLines=[];let inDirections=false;
   for(const l of lines){
-    if(/^bereiding$/i.test(l)){inDirections=true;continue}
+    if(/^(bereiding|zo maak je het!?|aan de slag)$/i.test(l)){inDirections=true;continue}
     if(inDirections||/^\d+[.)]?\s+/.test(l)||/^\d+[.)]?$/.test(l))directionLines.push(l)
   }
   let directions=parseBulkDirections(directionLines.join('\n'));
   const ingredientLines=[];let inIngredients=false;
   for(const l of lines){
     if(/^ingrediënten$/i.test(l)){inIngredients=true;continue}
-    if(/^bereiding$/i.test(l)){inIngredients=false;continue}
+    if(/^(bereiding|zo maak je het!?|aan de slag)$/i.test(l)){inIngredients=false;continue}
     if(inIngredients){if(/^(waarschijnlijk al in huis|variatie tip)[:]?$/i.test(l))continue;ingredientLines.push(l)}
   }
   if(!ingredientLines.length){
     for(const l of lines){if(looksAmount(l)&&!/^\d+\s*min$/i.test(l))ingredientLines.push(l)}
   }
   const ingredients=[];let pendingName='';
-  for(const l of ingredientLines){
+  for(const l of hc114IngredientLines(ingredientLines)){
     if(/^(ingrediënten|bereiding|waarschijnlijk al in huis)$/i.test(l))continue;
-    if(looksAmount(l)){
+    if(looksAmount(l)||/^\d/.test(l)){
       let parsed=parsePicnicIngredientLine(l);
-      if(pendingName && (!parsed.ingredient || /^\d/.test(parsed.ingredient))){parsed.ingredient=pendingName;pendingName=''}
+      if(pendingName){if(!parsed.ingredient){parsed.ingredient=pendingName;}else{ingredients.push({qty:'',unit:'',ingredient:pendingName,memo:''});}pendingName=''}
       if(parsed.ingredient&&parsed.ingredient.length>1)ingredients.push(parsed)
     } else if(!/^\d+[.)]?$/.test(l)&&l.length<70){
       if(pendingName){ingredients.push({qty:'',unit:'',ingredient:pendingName,memo:''})}
@@ -1488,7 +1504,7 @@ function parseRecipeDocumentText(text,fileName='Recept'){
     const beforeDir=dirIdx>=0?lines.slice(0,dirIdx):lines;
     ingLines=beforeDir.filter(x=>looksAmount(x)&&!/\b(?:personen|minuten|min\.?|uur|°c|kcal)\b/i.test(x)).slice(0,60);
   }
-  const ingredients=ingLines.map(x=>x.replace(/^[•·▪◦\-–—]\s*/,''))
+  const ingredients=hc114IngredientLines(ingLines).map(x=>x.replace(/^[•·▪◦\-–—]\s*/,''))
     .filter(x=>x.length<180&&!/^(bereiding|bereidingswijze|werkwijze|aan de slag)$/i.test(x))
     .flatMap(hc58Split).map(parseIngredient).filter(x=>x.ingredient&&x.ingredient.length<140);
   let directions='';
