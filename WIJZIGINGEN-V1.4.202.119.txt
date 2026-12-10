@@ -1,0 +1,2 @@
+V1.4.202.119 – Compact weekmenu
+Compacte receptregels en knoppen, minder witruimte. Beoordeling via grijs vraagteken, rood kruis en groen vinkje; bestaande receptmetadata behouden. Cacheversie vernieuwd.

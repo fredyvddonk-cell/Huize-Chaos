@@ -983,3 +983,31 @@ body.hc-module-menu-open{overflow:hidden!important}
 .hc-sync-compact[data-sync-state="offline"]{color:#77717c!important}
 
 .hc105-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:8px 0;background:#ede7f5;border-radius:12px}.hc105-switch button{font:inherit;font-weight:650;font-size:14px;min-height:38px;padding:6px;border:0;border-radius:9px;background:transparent;color:#51445f;cursor:pointer}.hc105-switch button.active{background:#9075bd;color:white}
+
+/* HC119: compacte weekmenuweergave, uitsluitend binnen de receptenmodule */
+.recipes #weekMenuContext,.recipes #weekMenuList{padding:3px!important;margin:3px 0!important;gap:4px!important;border:0!important;box-shadow:none!important;border-radius:8px!important}
+.recipes #weekMenuContext .hc116-section{overflow:visible;border-radius:9px}
+.recipes #weekMenuContext .hc116-toggle{padding:6px 9px!important;min-height:40px!important;font-size:15px!important;gap:5px!important;border-radius:8px}
+.recipes #weekMenuContext .hc116-toggle strong{font-size:15px!important}
+.recipes #weekMenuContext .hc116-toggle small{font-size:12px!important}
+.recipes #weekMenuContext .hc118-panel{padding:5px;margin:0;gap:3px;border-radius:9px}
+.recipes #weekMenuContext .hc118-panel small{font-size:12px!important;line-height:1.25}
+.recipes #weekMenuContext .hc117-mode{margin:0;gap:4px}
+.recipes #weekMenuContext .btn{font-size:14px!important;min-height:36px!important;padding:5px 8px!important;line-height:1.2!important}
+.recipes #weekMenuContext .hc117-search{gap:4px;margin:0}
+.recipes #weekMenuContext #hc100Search{font-size:14px!important;min-height:36px!important;height:36px!important;padding:5px 8px!important;margin:0!important}
+.recipes #weekMenuContext .hc96-section{padding:2px 0!important;margin:3px 0!important;min-width:0}
+.recipes #weekMenuContext .hc96-section h3{font-size:14px!important;margin:3px 0!important;padding:3px 5px;background:#eee7f5;border-radius:5px;line-height:1.25}
+.recipes #weekMenuContext .hc100-row{gap:3px;padding:2px 0;min-height:40px;position:relative}
+.recipes #weekMenuContext .hc100-name{font-size:14px!important;line-height:1.25!important;padding:3px 0!important;min-height:36px!important;overflow-wrap:anywhere;box-shadow:none!important}
+.recipes #weekMenuContext .hc99-controls{gap:3px}
+.recipes #weekMenuContext .hc99-controls button,.recipes #weekMenuContext .hc119-status,.recipes #weekMenuContext .hc119-options button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border:1px solid #d9cbea!important;border-radius:7px!important;background:#fff!important;font-size:21px!important;line-height:1!important;box-shadow:none!important;display:grid;place-items:center;cursor:pointer}
+.recipes #weekMenuContext .hc99-controls strong{min-width:20px;font-size:14px!important}
+.recipes #weekMenuContext .hc119-rating{position:relative;flex:none}
+.recipes #weekMenuContext .hc119-options{position:absolute;right:0;top:calc(100% + 3px);z-index:20;display:flex;gap:4px;padding:4px;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 3px 12px #0002}
+.recipes #weekMenuContext [data-rating=""]{color:#777!important}.recipes #weekMenuContext [data-rating="no"]{color:#c62828!important}.recipes #weekMenuContext [data-rating="yes"]{color:#23833b!important}
+.recipes #weekMenuContext .week-menu-card{padding:5px 7px!important;margin:0!important;border-radius:8px!important}
+.recipes #weekMenuContext .week-menu-recipe-link{padding:4px 0!important;gap:5px!important;min-height:36px!important}
+.recipes #weekMenuContext .week-menu-recipe-link strong{font-size:14px!important}
+.recipes #weekMenuContext .week-menu-tools,.recipes #weekMenuContext .week-quick-picker,.recipes #weekMenuContext .hc118-group,.recipes #weekMenuContext .hc91-freezer,.recipes #weekMenuContext .hc91-prep{margin:3px 0!important;padding:5px!important;gap:4px!important}
+.recipes #weekMenuContext .hc116-print button{min-height:36px!important}
