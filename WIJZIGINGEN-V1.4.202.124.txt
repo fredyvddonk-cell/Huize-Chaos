@@ -1,0 +1,1 @@
+Automatische selectie uitsluitend Picnic; basisrecepten uitgesloten; compacte weekweergave; wisselen behoudt plan-ID en porties. Woensdag en zaterdag als vaste labels (geen automatische ingrediënten).
