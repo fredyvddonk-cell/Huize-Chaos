@@ -1,0 +1,1 @@
+Jaaroverzicht toont naast het eigen werkrooster alle zichtbare afspraken met tijden en deelnemers. Afdruk mag meerdere pagina’s gebruiken voor leesbaarheid.

@@ -1,0 +1,1 @@
+V1.4.202.122: Weekmenu aanvullen tot vijf kookgerechten, vier personen, variatiescore, recente herhaling vermijden, voorraadindicatie, alternatief per gerecht. Bestaande planning behouden. Glutenvrije vervangingen controleren; geen volledige allergenenvalidatie.
