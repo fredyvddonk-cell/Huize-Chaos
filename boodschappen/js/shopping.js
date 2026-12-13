@@ -204,7 +204,7 @@ function recipeIngredientMatchesProduct(ingredient,product){
   const meaningful=w=>w.length>1&&!/^(rood|rode|geel|gele|groen|groene|wit|witte|zwart|zwarte|klein|kleine|groot|grote|heel|halve|half)$/.test(w),aa=aw.filter(meaningful),bb=bw.filter(meaningful);
   return subset(bb,aw)||subset(aa,bw)
 }
-function recipeUnit(u){const x=String(u||'').trim().toLowerCase();return ({gram:'g',gr:'g',kilogram:'kg',milliliter:'ml',liter:'l',stuk:'stuks',potje:'pot',potten:'pot',blikje:'blik',blikjes:'blik',zakje:'zak',zakjes:'zak',pakje:'pak',pakjes:'pak',flesje:'fles',flesjes:'fles'}[x]||x)}
+function recipeUnit(u){const x=String(u||'').trim().toLowerCase();return ({gram:'g',gr:'g',kilogram:'kg',milliliter:'ml',milliliters:'ml',liter:'l',liters:'l',stuk:'stuks',potje:'pot',potten:'pot',blikje:'blik',blikjes:'blik',zakje:'zak',zakjes:'zak',pakje:'pak',pakjes:'pak',flesje:'fles',flesjes:'fles'}[x]||x)}
 function recipeAmount(q,u){const n=parseFloat(String(q??'').replace(',','.'));if(!Number.isFinite(n))return null;u=recipeUnit(u);if(u==='kg')return {n:n*1000,u:'g'};if(u==='l')return {n:n*1000,u:'ml'};return {n,u}}
 function recipeStockCoverage(i){
   const all=(products||[]).filter(p=>p.stockRole!=='hidden' && !p.temporary && !p.stockExcluded);
@@ -241,11 +241,11 @@ function hc98RecipeLinks(id,index){const row=recipeShoppingRows().find(x=>String
 function hc123PersonalNeed(plan,i){return ['Ontbijt zoet','Ontbijt hartig','Lunch','Snaaimomentjes'].includes(plan.mealKind)&&!i.shoppingRemovedAt&&!i.ordered&&!i.hc103PreviousBuy&&(i.shoppingSelected!==false||i.stockEnough===true)}
 function recipeShoppingRawRows(){const week=shoppingWeekKey();return recipeWeekPlans().filter(p=>p.week===week).flatMap(plan=>(plan.ingredients||[]).map((i,index)=>({i,index})).filter(x=>!x.i.ordered&&(x.i.shoppingSelected!==false||hc123PersonalNeed(plan,x.i))).map(({i,index})=>{const m=inferShoppingMeta(i.ingredient),coverage=recipeStockCoverage(i);/* V1.3.116: een net afgevinkt receptingrediënt blijft zichtbaar als doorgestreepte boodschap, ook nadat Voorraad op In huis is gezet. */if(coverage.enough&&!i.done&&!i.hc103ExplicitBuy&&!hc123PersonalNeed(plan,i))return null;return {...m,category:hc98Category(i.ingredient,i.category&&i.category!=='Overig'?i.category:m.category),store:i.store||m.store,name:i.ingredient,qty:i.shoppingQty||(coverage.shortage||[i.qty,i.unit].filter(Boolean).join(' ')),amount: i.shoppingQty?shoppingParseAmount(i.shoppingQty):recipeAmount(i.qty,i.unit),sourceName:plan.title,sourceType:'recipe',planId:plan.id,recipeId:plan.recipeId,servings:plan.servings,index,done:Boolean(i.done)}}).filter(Boolean))}
 function shoppingParseAmount(v){const m=String(v||'').trim().match(/^([0-9]+(?:[.,][0-9]+)?)\s*(.*)$/);return m?recipeAmount(m[1],m[2]):null}
-function shoppingIngredientKey(name){return String(name||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ')}
+function shoppingIngredientKey(name){const n=String(name||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');return ({eieren:'ei',komkommers:'komkommer',tomaten:'tomaat',appels:'appel',bananen:'banaan',"paprika's":'paprika'}[n]||n)}
 function recipeShoppingRows(){
  const groups=new Map();
  for(const row of recipeShoppingRawRows()){
-  const key=shoppingIngredientKey(row.name);
+  const key=shoppingIngredientKey(row.name);if(key==='ei'&&row.amount&&['','ei','eieren','stuks'].includes(row.amount.u)){row.amount={n:row.amount.n,u:'stuks'};row.name='eieren';}
   if(!groups.has(key))groups.set(key,{...row,members:[]});
   groups.get(key).members.push(row);
  }
