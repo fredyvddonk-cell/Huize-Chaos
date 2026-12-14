@@ -1,0 +1,1 @@
+Agenda alleen via Gezinsplanner en snelkoppeling Vandaag op startscherm. Afgeronde eenmalige taken zonder afrondingsdatum of minstens zeven dagen oud opschonen. Handmatige knop zichtbaar zonder uitklappen. Geen urgentie/deadline bij afgeronde taken. Terugkerende taken behouden. Eerder kunstmatig gedateerde taken kunnen handmatig worden verwijderd.
