@@ -65,7 +65,7 @@ function applyCombined(){
   applyingCloud=false;
   cloudReady=true;
   setStatus('Gesynchroniseerd','online');
-  if(unsaved.length||legacyRemote||pendingHome.length)scheduleSync();
+  if(unsaved.length||legacyRemote||pendingHome.length||JSON.stringify(window.getHuizeChaosPlannerEntries().map(x=>[x.id,x.lastCompletedDate||'']))!==JSON.stringify([...remote,...unsaved.filter(item=>!remote.some(saved=>saved.id===item.id))].map(x=>[x.id,x.lastCompletedDate||''])))scheduleSync();
 }
 
 async function syncNow(){

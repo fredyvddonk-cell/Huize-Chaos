@@ -1,0 +1,1 @@
+Rustigere gezinsplanner, agenda-tab, verwijderen vanuit formulier, afgeronde eenmalige taken na zeven dagen opschonen, handmatige opschoning. Bestaande taken zonder afrondingsdatum krijgen een nieuwe bewaartermijn.
