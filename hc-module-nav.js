@@ -6,6 +6,7 @@
   const items=[
     ['home','../','Home'],
     ['gezinsplanner','../gezinsplanner/?hcnav=module','Gezinsplanner'],
+    ['agenda','../gezinsplanner/?hcnav=module&agenda=1','Agendaoverzicht'],
     ['boodschappen','../boodschappen/?hcnav=module','Voorraad & Boodschappen'],
     ['recepten','../recepten/?hcnav=module','Weekmenu & Recepten'],
     ['auto','../auto/?hcnav=module','Auto'],

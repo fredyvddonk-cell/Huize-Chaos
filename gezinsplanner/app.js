@@ -901,21 +901,31 @@ function renderRosterYear(){
  document.getElementById('yearViewGrid').innerHTML=yearMonthNames.map((name,m)=>{
  if(monthly&&m!==selected)return '';
  const offset=(new Date(year,m,1,12).getDay()+6)%7,days=new Date(year,m+1,0,12).getDate();
- const cells=Array.from({length:42},(_,i)=>{const day=i-offset+1;if(day<1||day>days)return '<div class="ry-blank"></div>';
+ const cells=Array.from({length:Math.ceil((offset+days)/7)*7},(_,i)=>{const day=i-offset+1; const week=i%7===0?`<div class="ry-week">${isoWeekValue(new Date(year,m,day,12)).slice(-2)}</div>`:"";if(day<1||day>days)return week+'<div class="ry-blank"></div>';
  const key=localDateKey(new Date(year,m,day,12)),e=byDate.get(key);let cls='ry-empty',label='—';
  if(e){if(e.title==='Vrij'){cls='ry-free';label='Vrij';}else if(e.title==='School'){cls='ry-school';label='School';}else if(isRosterDuty(e)){cls=e.rosterStatus==='definitief'?'ry-final':'ry-plan';label=`${e.time||e.start}–${e.endTime||e.end}`;}else{label=e.title||'Onbekend';}}
  const appointments=(appointmentsByDate.get(key)||[]).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
- const extra=!monthly?(appointments.length?`<span class="ry-dot" aria-label="${appointments.length} afspraken" title="${appointments.length} afspraken">●</span>`:''):appointments.map(a=>`<div class="ry-appointment"><strong>${escapeHtml(a.time?appointmentTime(a):'Geen tijd')}</strong><span>${escapeHtml(a.title||'Afspraak')}</span>${participantNames(a).length?`<small>${escapeHtml(participantNames(a).join(', '))}</small>`:''}</div>`).join('');
- return `<div class="ry-day ${cls}${key===todayKey()?' ry-today':''}"><b>${day}</b><span>${escapeHtml(label)}</span>${extra}</div>`;}).join('');
- return `<section class="ry-month" id="ry-month-${m}"><h3>${name}</h3><div class="ry-calendar">${['ma','di','wo','do','vr','za','zo'].map(d=>`<div class="ry-weekday">${d}</div>`).join('')}${cells}</div></section>`;}).join('');
+ const extra=!monthly?(appointments.length?`<span class="ry-dot" aria-label="${appointments.length} afspraken" title="${appointments.length} afspraken">●</span>`:''):appointments.map(a=>`<div class="ry-appointment" role="button" tabindex="0" data-agenda-edit="${escapeHtml(a.id)}"><strong>${escapeHtml(a.time?appointmentTime(a):'Geen tijd')}</strong><span>${escapeHtml(a.title||'Afspraak')}</span>${participantNames(a).length?`<small>${escapeHtml(participantNames(a).join(', '))}</small>`:''}</div>`).join('');
+ return week+`<div class="ry-day ${cls}${key===todayKey()?' ry-today':''}"><b>${day}<small class="ry-mobile-day"> ${["zo","ma","di","wo","do","vr","za"][new Date(year,m,day,12).getDay()]}</small></b><span>${escapeHtml(label)}</span>${monthly?`<button type="button" class="ry-add" data-agenda-date="${key}" aria-label="Toevoegen op ${key}">+</button>`:""}${extra}</div>`;}).join('');
+ return `<section class="ry-month" id="ry-month-${m}"><h3>${name}</h3><div class="ry-calendar">${['wk','ma','di','wo','do','vr','za','zo'].map(d=>`<div class="ry-weekday">${d}</div>`).join('')}${cells}</div></section>`;}).join('');
 }
-document.getElementById('openRosterYear').onclick=()=>{stashRosterWeek();yearViewYear.value=new Date().getFullYear();yearViewMonth.value=new Date().getMonth();yearViewMode.value='month';renderRosterYear();els.rosterModal.classList.remove('open');els.rosterModal.setAttribute('aria-hidden','true');openPlannerOverlay('roster-year',yearViewModal);};
+function openAgenda(){yearViewYear.value=new Date().getFullYear();yearViewMonth.value=new Date().getMonth();yearViewMode.value='month';renderRosterYear();openPlannerOverlay('roster-year',yearViewModal);}
+document.getElementById('openRosterYear').onclick=()=>{stashRosterWeek();els.rosterModal.classList.remove('open');els.rosterModal.setAttribute('aria-hidden','true');openAgenda();};
+document.getElementById('openAgendaDirect').onclick=openAgenda;
+if(new URLSearchParams(location.search).get('agenda')==='1')window.addEventListener('load',openAgenda,{once:true});
+function agendaHide(){yearViewModal.classList.remove('open');yearViewModal.setAttribute('aria-hidden','true');}
+function agendaEdit(id){const item=entries.find(e=>e.id===id);if(!item)return;agendaHide();openModal('appointment',item);}
+function agendaRoster(date){agendaHide();openRosterModal();const d=new Date(date+'T12:00:00'),p=rosterPeriodForDate(d);if(!Array.from(els.rosterYear.options).some(o=>o.value===String(p.year)))els.rosterYear.add(new Option(p.year,p.year));els.rosterYear.value=p.year;els.rosterPeriod.value=p.period;renderRosterPeriod(hc63RosterWeek(rosterPeriodStart(p.year,p.period),d));els.rosterDays.querySelector(`[data-roster-date="${date}"]`)?.scrollIntoView({block:'center'});}
+
 yearViewYear.onchange=renderRosterYear;
 yearViewMonth.onchange=renderRosterYear;
 yearViewMode.onchange=renderRosterYear;
 function stepAgendaMonth(delta){const d=new Date(Number(yearViewYear.value),Number(yearViewMonth.value)+delta,1,12);if(d.getFullYear()<1900||d.getFullYear()>2200)return;yearViewYear.value=d.getFullYear();yearViewMonth.value=d.getMonth();renderRosterYear();}
 document.getElementById('yearViewPrev').onclick=()=>stepAgendaMonth(-1);
 document.getElementById('yearViewNext').onclick=()=>stepAgendaMonth(1);
-document.getElementById('yearViewGrid').addEventListener('click',event=>{const month=event.target.closest('.ry-month');if(month&&yearViewMode.value==='year'){yearViewMonth.value=month.id.slice(9);yearViewMode.value='month';renderRosterYear();}});
+document.getElementById('yearViewGrid').addEventListener('click',event=>{const edit=event.target.closest('[data-agenda-edit]');if(edit){agendaEdit(edit.dataset.agendaEdit);return;}const add=event.target.closest('[data-agenda-date]');if(add){const date=add.dataset.agendaDate;const menu=document.getElementById('agendaDayActions');menu.hidden=false;menu.dataset.date=date;document.getElementById('agendaDayLabel').textContent=hcPrettyDate(date);return;}const month=event.target.closest('.ry-month');if(month&&yearViewMode.value==='year'){yearViewMonth.value=month.id.slice(9);yearViewMode.value='month';renderRosterYear();}});
 document.getElementById('yearViewClose').onclick=()=>closePlannerOverlay('roster-year',yearViewModal);
 document.getElementById('yearViewPrint').onclick=()=>{document.body.classList.add('ry-print');try{window.print();}finally{document.body.classList.remove('ry-print');}};
+
+document.getElementById('agendaDayActions').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action)return;const menu=document.getElementById('agendaDayActions'),date=menu.dataset.date;menu.hidden=true;if(action==='appointment'){agendaHide();openModal('appointment');els.entryDate.value=date;}if(action==='roster')agendaRoster(date);});
+document.getElementById('yearViewGrid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-agenda-edit]')){e.preventDefault();agendaEdit(e.target.dataset.agendaEdit);}});
