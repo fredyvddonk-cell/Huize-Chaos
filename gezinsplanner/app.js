@@ -712,9 +712,10 @@ function renderDateSearch(){
   els.dateSearchResults.innerHTML=found.length?found.map(item=>renderDateSearchItem(item,value)).join(''):'<div class="empty">Nog niets gepland op deze datum</div>';
 }
 
+function hc130Removable(x){return x.type==='task'&&x.category!=='household'&&!hcHouseRoom(x)&&isTaskDone(x)&&(!x.repeat||x.repeat==='none')}
 function hc128Cleanup(manual=false){
  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-7);const key=localDateKey(cutoff);let changed=false;
- entries=entries.filter(x=>{if(x.type!=='task'||x.category==='household'||hcHouseRoom(x)||!x.done||(x.repeat&&x.repeat!=='none'))return true;
+ entries=entries.filter(x=>{if(!hc130Removable(x))return true;
  if(manual||!x.lastCompletedDate||x.lastCompletedDate<=key){changed=true;return false;}
  return true;});
  if(changed)persist();return changed;
@@ -733,7 +734,7 @@ function render(){hc128Cleanup();if(document.getElementById("rosterYearModal").c
     els.appointmentSearchStatus.textContent=query?`${found.length} afspraken gevonden`: '';
     let last='';els.appointments.innerHTML=found.map(item=>{const first=last!==item.date;last=item.date;const date=first?`<button class="hc59-day" type="button" data-hc57-day="${escapeHtml(item.date)}" aria-label="${escapeHtml(dateSearchLabel(item.date))}">${escapeHtml(new Intl.DateTimeFormat('nl-NL',{weekday:'short',day:'numeric',month:'short',year:'2-digit'}).format(new Date(item.date+'T12:00:00')))}</button>`:'';return `<div class="hc59-row"><div class="hc59-when">${date}<small>${escapeHtml(appointmentTime(item))}</small></div><button class="hc59-detail" type="button" data-edit="${escapeHtml(item.id)}"><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(participantNames(item).join(', '))}</small>${privacyBadge(item)}</span><span>›</span></button></div>`}).join('')||'<div class="empty">Geen afspraak gevonden</div>';
   }else{els.appointmentSearchStatus.textContent='';els.appointments.innerHTML=appointments.length?appointments.map(renderAppointment).join(''):'<div class="empty">Geen afspraken voor vandaag</div>'}
-  const active=tasks.filter(x=>!isTaskDone(x)),completed=entries.filter(x=>x.type==='task'&&x.category!=='household'&&!hcHouseRoom(x)&&x.date<=todayKey()&&isTaskDone(x));els.tasks.innerHTML=(active.map(renderTask).join('')||'<div class="empty">Geen open taken</div>')+(completed.length?`<details><summary>Afgeronde taken (${completed.length})</summary>${completed.map(renderTask).join('')}</details>${completed.some(x=>!x.repeat||x.repeat==='none')?'<button type="button" class="hc128-clean" id="hc129Clean">Afgeronde taken opschonen</button>':''}`:'');
+  const active=tasks.filter(x=>!isTaskDone(x)),completed=entries.filter(x=>x.type==='task'&&x.category!=='household'&&!hcHouseRoom(x)&&x.date<=todayKey()&&isTaskDone(x));els.tasks.innerHTML=(active.map(renderTask).join('')||'<div class="empty">Geen open taken</div>')+(completed.length?`<details><summary>Afgeronde taken (${completed.length})</summary>${completed.map(renderTask).join('')}${completed.some(hc130Removable)?'<button type="button" class="hc128-clean" id="hc129Clean">Afgeronde taken opschonen</button>':''}</details>`:'');
   els.upcoming.innerHTML=upcoming.length?upcoming.map((item,i)=>(i===0||upcoming[i-1].date!==item.date?`<div class="hc128-day">${escapeHtml(new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}).format(new Date(item.date+'T12:00:00')))}</div>`:'')+renderUpcoming(item)).join(''):'<div class="empty">Geen geplande items</div>';
   const todayTasks=tasks.filter(x=>!isTaskDone(x)||x.lastCompletedDate===todayKey()||x.repeat&&x.repeat!=='none');const done=todayTasks.filter(isTaskDone).length;els.progress.textContent=todayTasks.length?`${done} van ${todayTasks.length} afgerond`:'';
   const cleanButton=document.getElementById('hc129Clean');if(cleanButton)cleanButton.onclick=()=>{if(confirm('Alle afgeronde eenmalige taken verwijderen?')){hc128Cleanup(true);render();}};
