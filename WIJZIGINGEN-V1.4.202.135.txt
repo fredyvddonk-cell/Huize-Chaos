@@ -1,0 +1,5 @@
+Versie 135
+- Gang kiezen bij recept toevoegen aan gelegenheid en achteraf wijzigen.
+- GV-vinkje in ingrediëntenweergave; keuze opgeslagen en openstaande plannen bijgewerkt.
+- Compactere varianten en mobiele weekmenu-ingrediënten.
+- Versie 134 als basis; geen nieuwe synchronisatiewijzigingen.
