@@ -16,7 +16,7 @@
 // zodat een netwerk/CDN-probleem het Weekmenu niet meer kan blokkeren.
 const firebaseConfig={apiKey:'AIzaSyCk8GcRdAtmlGwfVu21YN_571A8KSQ-TFI',authDomain:'huize-chaos.firebaseapp.com',projectId:'huize-chaos',storageBucket:'huize-chaos.firebasestorage.app',messagingSenderId:'742691644230',appId:'1:742691644230:web:1488577640944cc3d6bb47'};
 let auth=null,db=null,recipeRef=null,occasionRef=null;
-let fbOnAuthStateChanged=null,fbGetDoc=null,fbOnSnapshot=null,fbServerTimestamp=null,fbSetDoc=null,fbDoc=null,fbCollection=null;
+let fbOnAuthStateChanged=null,fbGetDoc=null,fbOnSnapshot=null,fbServerTimestamp=null,fbSetDoc=null,fbDoc=null,fbCollection=null,fbRunTransaction=null;
 const BASE=window.HUIZE_CHAOS_RECIPES||[];const PENDING_KEY='hc-recipe-pending-v1',CUSTOM_KEY='hc-recipe-custom-v1',META_KEY='hc-recipe-meta-v1',DELETED_KEY='hc-recipe-deleted-v1',RECIPE_WEEK_KEY='huize-chaos-recipe-weeks-v1',RECIPE_WEEK_DELETED_KEY='huize-chaos-recipe-weeks-deleted-v1';
 const list=document.querySelector('#list'),pendingBox=document.querySelector('#pending'),detail=document.querySelector('#detail'),search=document.querySelector('#search'),syncStatus=document.querySelector('#recipeSyncStatus');
 const RECIPE_RECENT_START=new Date('2026-10-05T00:00:00+02:00').getTime();
@@ -89,7 +89,7 @@ async function initCloud(){
     const firebaseApp=appMod.initializeApp(firebaseConfig);
     auth=authMod.getAuth(firebaseApp);db=fireMod.getFirestore(firebaseApp);
     recipeRef=fireMod.doc(db,'households','huize-chaos','insight','recipes');occasionRef=fireMod.doc(db,'households','huize-chaos','insight','occasions');
-    fbOnAuthStateChanged=authMod.onAuthStateChanged;fbGetDoc=fireMod.getDoc;fbOnSnapshot=fireMod.onSnapshot;fbServerTimestamp=fireMod.serverTimestamp;fbSetDoc=fireMod.setDoc;fbDoc=fireMod.doc;fbCollection=fireMod.collection;
+    fbOnAuthStateChanged=authMod.onAuthStateChanged;fbGetDoc=fireMod.getDoc;fbOnSnapshot=fireMod.onSnapshot;fbServerTimestamp=fireMod.serverTimestamp;fbSetDoc=fireMod.setDoc;fbDoc=fireMod.doc;fbCollection=fireMod.collection;fbRunTransaction=fireMod.runTransaction;
     fbOnAuthStateChanged(auth,async u=>{user=u;if(!u){setStatus('Alleen op dit apparaat');return}setStatus('Synchroniseren…');try{const snap=await fbGetDoc(recipeRef);if(snap.exists()){applyingCloud=true;const d=snap.data()||{};write(PENDING_KEY,mergeById(d.pending||[],pending()));write(CUSTOM_KEY,mergeById(d.custom||[],custom()));write(META_KEY,mergeById(d.meta||[],recipeMeta()));write(DELETED_KEY,[...new Set([...(d.deleted||[]),...deletedRecipes()].map(String))]);const weekDeleted=mergeWeekDeleted(d.deletedWeekPlans||{},recipeWeekDeleted());saveRecipeWeekDeleted(weekDeleted);write(RECIPE_WEEK_KEY,mergeWeekPlans(d.weekPlans||[],recipeWeekPlans(),weekDeleted));const remoteFilterChanged=Number(d.filterOptionsChangedAt||0),localFilterChanged=filterOptionsChangedAt();if(d.filterOptions&&remoteFilterChanged>=localFilterChanged)applyFilterOptions(d.filterOptions,remoteFilterChanged);applyingCloud=false;invalidateRecipeCaches();renderList();renderWeekMenu?.();}cloudReady=true;await syncCloud();stopCloud?.();stopCloud=fbOnSnapshot(recipeRef,snap=>{if(!snap.exists()||applyingCloud)return;const d=snap.data()||{},remoteFilterChanged=Number(d.filterOptionsChangedAt||0),localFilterChanged=filterOptionsChangedAt();applyingCloud=true;write(PENDING_KEY,d.pending||[]);write(CUSTOM_KEY,d.custom||[]);write(META_KEY,d.meta||[]);write(DELETED_KEY,(d.deleted||[]).map(String));const weekDeleted=mergeWeekDeleted(d.deletedWeekPlans||{},recipeWeekDeleted());saveRecipeWeekDeleted(weekDeleted);write(RECIPE_WEEK_KEY,mergeWeekPlans(d.weekPlans||[],recipeWeekPlans(),weekDeleted));if(d.filterOptions&&remoteFilterChanged>=localFilterChanged)applyFilterOptions(d.filterOptions,remoteFilterChanged);applyingCloud=false;invalidateRecipeCaches();renderList();renderWeekMenu?.();if(remoteFilterChanged<localFilterChanged)scheduleSync();else setStatus('Gesynchroniseerd')},()=>setStatus('Synchronisatie niet beschikbaar'));}catch(err){console.warn(err);setStatus('Alleen op dit apparaat')}});
   }catch(err){console.warn('Firebase kon niet worden geladen; lokaal gebruik blijft beschikbaar.',err);setStatus('Alleen op dit apparaat')}
 }
@@ -636,7 +636,42 @@ showView=function(view){originalShowView(view);if(view==='ingredients'&&edited)e
 const OCCASION_KEY='huize-chaos-occasions-v1';
 function localOccasions(){try{return JSON.parse(localStorage.getItem(OCCASION_KEY)||'[]')}catch(_){return[]}}
 function showOccasionPicker(r){const a=localOccasions();detail.insertAdjacentHTML('beforeend',`<div class="panel occasion-picker"><h3>Toevoegen aan gelegenheid</h3><label>Gerechttype<select id="hc135OccasionGang">${['Amuse','Hapje','Voorgerecht','Tussengerecht','Hoofdgerecht','Bijgerecht','Dessert','Drank','Overig'].map(g=>`<option ${g==='Hoofdgerecht'?'selected':''}>${g}</option>`).join('')}</select></label>${a.length?a.map(e=>`<button class="btn occasion-choice" data-occ="${esc(e.id)}">${esc(e.name)} <small>${esc(e.date||'')}</small></button>`).join(''):'<p>Nog geen gelegenheden gevonden. Maak eerst een gelegenheid aan.</p>'}</div>`);detail.querySelectorAll('[data-occ]').forEach(b=>b.onclick=()=>addCurrentRecipeToOccasion(r,b.dataset.occ))}
-async function addCurrentRecipeToOccasion(r,id){const a=localOccasions(),e=a.find(x=>String(x.id)===String(id));if(!e)return;e.menu=e.menu||[];const base=Number(r.servings)||Number(e.people)||1,target=Number(e.people)||Number(displayServings)||base,factor=target/base;e.menu.push({type:detail.querySelector('#hc135OccasionGang')?.value||'Overig',dish:r.title,recipeId:String(r.id),recipeServings:String(r.servings||''),recipeBaseServings:String(base),servings:String(target),ingredients:(r.ingredients||[]).map(x=>({baseQty:x.qty||'',qty:scaledQty(x.qty||'',factor,x.unit,x.ingredient),unit:x.unit||'',ingredient:x.ingredient||'',memo:x.memo||'',enabled:true}))});localStorage.setItem(OCCASION_KEY,JSON.stringify(a));window.dispatchEvent(new Event('huize-chaos-occasions-changed'));try{if(user)await setDoc(occasionRef,{events:a,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:false})}catch(err){console.warn('Gelegenheid is lokaal bijgewerkt; cloudsynchronisatie volgt via Gelegenheden.',err)}alert('Recept toegevoegd aan '+e.name+'. Je kunt daar het aantal personen en de ingrediënten aanpassen.');showView('ingredients')}
+let occasionAddBusy=false;
+async function addCurrentRecipeToOccasion(r,id){
+  if(occasionAddBusy)return;
+  const gang=detail.querySelector('#hc135OccasionGang')?.value||'Overig';
+  occasionAddBusy=true;
+  const buttons=[...detail.querySelectorAll('[data-occ]')];buttons.forEach(b=>b.disabled=true);
+  try{
+    const append=events=>{
+      const e=events.find(x=>String(x.id)===String(id));
+      if(!e)throw new Error('Gelegenheid niet gevonden. Open de gelegenheid opnieuw.');
+      const base=Number(r.servings)||Number(e.people)||1,target=Number(e.people)||Number(displayServings)||base;
+      e.menu=[...(e.menu||[]),{type:gang,dish:r.title,recipeId:String(r.id),recipeServings:String(r.servings||''),recipeBaseServings:String(base),servings:String(target),ingredients:(r.ingredients||[]).map(x=>({baseQty:x.qty||'',qty:scaledQty(x.qty||'',target/base,x.unit,x.ingredient),unit:x.unit||'',ingredient:x.ingredient||'',memo:x.memo||'',enabled:true}))}];
+      return e;
+    };
+    if(!auth||!fbRunTransaction||!occasionRef)throw new Error('Synchronisatie is nog niet beschikbaar. Probeer opnieuw.');
+    await auth.authStateReady();
+    const u=auth.currentUser;
+    let events,e;
+    if(u){
+      const result=await fbRunTransaction(db,async tx=>{
+        const snap=await tx.get(occasionRef);
+        const events=snap.exists()?snap.data().events:localOccasions();
+        if(!Array.isArray(events))throw new Error('Gelegenheden konden niet worden geladen.');
+        const e=append(events);
+        tx.set(occasionRef,{events,updatedAt:fbServerTimestamp(),updatedBy:u.uid},{merge:true});
+        return {events,name:e.name};
+      });
+      events=result.events;e={name:result.name};
+    }else{events=localOccasions();e=append(events);}
+    localStorage.setItem(OCCASION_KEY,JSON.stringify(events));
+    window.dispatchEvent(new Event('huize-chaos-occasions-changed'));
+    alert('Recept toegevoegd aan '+e.name+' als '+gang+(u?'.':' (alleen op dit apparaat).'));
+    detail.querySelectorAll('.occasion-picker').forEach(x=>x.remove());showView('ingredients');
+  }catch(err){console.warn('Toevoegen aan gelegenheid mislukt',err);alert('Recept kon niet worden toegevoegd: '+(err.message||'Probeer opnieuw.'));}
+  finally{occasionAddBusy=false;buttons.forEach(b=>b.disabled=false);}
+}
 
 
 

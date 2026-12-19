@@ -1,0 +1,1 @@
+Herstel toevoegen recept aan gelegenheid: Firebase-transactie met actuele gegevens, behoud overige velden, gekozen gang en personen, foutmelding bij mislukking, dubbele klik blokkeren. Lokale opslag na bevestigde cloudopslag.
