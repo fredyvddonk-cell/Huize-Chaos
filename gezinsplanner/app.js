@@ -368,7 +368,7 @@ function openPlannerOverlay(name,element){
 }
 function closePlannerOverlay(name,element,direct=false){
   if(!element)return;
-  if(!direct&&element.classList.contains('open')&&history.state?.hcPlannerOverlay===name){history.back();return}
+  if(direct!==true&&element.classList.contains('open')&&history.state?.hcPlannerOverlay===name){history.back();return}
   element.classList.remove('open');element.setAttribute('aria-hidden','true');
 }
 function closeAllPlannerOverlaysDirect(){
@@ -379,7 +379,7 @@ window.addEventListener('popstate',event=>{
   closeAllPlannerOverlaysDirect();
   const page=event.state?.hcPlannerPage;
   if(page)renderPlannerPage(page,false);
-  if(event.state?.hcPlannerOverlay==='roster'){els.rosterModal.classList.add('open');els.rosterModal.setAttribute('aria-hidden','false');}else if(event.state?.hcPlannerOverlay==='roster-year'){yearViewModal.classList.add('open');yearViewModal.setAttribute('aria-hidden','false');renderRosterYear();yearViewModal.querySelector('.roster-year-card').scrollTop=hc128AgendaScroll;}
+  if(event.state?.hcPlannerOverlay==='roster'){els.rosterModal.classList.add('open');els.rosterModal.setAttribute('aria-hidden','false');}else if(event.state?.hcPlannerOverlay==='roster-year'){hc131RestoreAgenda(event.state.hcAgendaView);}
 });
 function tomorrowKey(){const date=new Date();date.setDate(date.getDate()+1);return localDateKey(date)}
 function wasteReminderForDate(date=new Date()){
@@ -902,7 +902,7 @@ const yearMonthNames=Array.from({length:12},(_,m)=>new Intl.DateTimeFormat('nl-N
 yearViewMonth.innerHTML=yearMonthNames.map((name,m)=>`<option value="${m}">${name}</option>`).join('');
 function renderRosterYear(){
  const year=Number(yearViewYear.value);if(!Number.isInteger(year)||year<1900||year>2200)return;
- const byDate=new Map(), appointmentsByDate=new Map();for(const e of entries){if(e.type!=='appointment')continue;if(e.category==='work'&&rosterOwnerMatches(e)&&!byDate.has(e.date)){byDate.set(e.date,e);continue;}if(!appointmentsByDate.has(e.date))appointmentsByDate.set(e.date,[]);appointmentsByDate.get(e.date).push(e);}
+ const byDate=new Map(), appointmentsByDate=new Map();for(const e of entries){if(e.type==='task'&&e.deadline&&!isTaskDone(e)&&e.category!=='household'){if(!appointmentsByDate.has(e.deadline))appointmentsByDate.set(e.deadline,[]);appointmentsByDate.get(e.deadline).push(e);continue;}if(e.type!=='appointment')continue;if(e.category==='work'&&rosterOwnerMatches(e)&&!byDate.has(e.date)){byDate.set(e.date,e);continue;}if(!appointmentsByDate.has(e.date))appointmentsByDate.set(e.date,[]);appointmentsByDate.get(e.date).push(e);}
  const monthly=yearViewMode.value==='month', selected=Number(yearViewMonth.value);
  yearViewModal.classList.toggle('ry-month-mode',monthly);
  document.getElementById('rosterYearTitle').textContent=`Agendaoverzicht · ${monthly?yearMonthNames[selected]+' ':''}${year}`;
@@ -915,16 +915,17 @@ function renderRosterYear(){
  const key=localDateKey(new Date(year,m,day,12)),e=byDate.get(key);let cls='ry-empty',label='—';
  if(e){if(e.title==='Vrij'){cls='ry-free';label='Vrij';}else if(e.title==='School'){cls='ry-school';label='School';}else if(isRosterDuty(e)){cls=e.rosterStatus==='definitief'?'ry-final':'ry-plan';label=`${e.time||e.start}–${e.endTime||e.end}`;}else{label=e.title||'Onbekend';}}
  const appointments=(appointmentsByDate.get(key)||[]).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
- const extra=!monthly?(appointments.length?`<span class="ry-dot" aria-label="${appointments.length} afspraken" title="${appointments.length} afspraken">●</span>`:''):appointments.map(a=>`<div class="ry-appointment" role="button" tabindex="0" data-agenda-edit="${escapeHtml(a.id)}"><strong>${escapeHtml(a.time?appointmentTime(a):'Geen tijd')}</strong><span>${escapeHtml(a.title||'Afspraak')}</span>${participantNames(a).length?`<small>${escapeHtml(participantNames(a).join(', '))}</small>`:''}</div>`).join('');
+ const extra=!monthly?(appointments.length?`<span class="ry-dot" aria-label="${appointments.length} afspraken" title="${appointments.length} afspraken">●</span>`:''):appointments.map(a=>a.type==='task'?`<div class="ry-appointment hc132-task"><input type="checkbox" data-agenda-check="${escapeHtml(a.id)}" aria-label="Taak afronden"><button type="button" data-agenda-edit="${escapeHtml(a.id)}">${escapeHtml(a.title)}</button></div>`:`<div class="ry-appointment" role="button" tabindex="0" data-agenda-edit="${escapeHtml(a.id)}"><strong>${escapeHtml(a.time?appointmentTime(a):'Geen tijd')}</strong><span>${escapeHtml(a.title||'Afspraak')}</span>${participantNames(a).length?`<small>${escapeHtml(participantNames(a).join(', '))}</small>`:''}</div>`).join('');
  return week+`<div class="ry-day ${cls}${key===todayKey()?' ry-today':''}"><b>${day}<small class="ry-mobile-day"> ${["zo","ma","di","wo","do","vr","za"][new Date(year,m,day,12).getDay()]}</small></b><span>${escapeHtml(label)}</span>${monthly?`<button type="button" class="ry-add" data-agenda-date="${key}" aria-label="Toevoegen op ${key}">+</button>`:""}${extra}</div>`;}).join('');
  return `<section class="ry-month" id="ry-month-${m}"><h3>${name}</h3><div class="ry-calendar">${['wk','ma','di','wo','do','vr','za','zo'].map(d=>`<div class="ry-weekday">${d}</div>`).join('')}${cells}</div></section>`;}).join('');
 }
-function openAgenda(){hc128AgendaScroll=0;yearViewYear.value=new Date().getFullYear();yearViewMonth.value=new Date().getMonth();yearViewMode.value='month';renderRosterYear();openPlannerOverlay('roster-year',yearViewModal);}
+function hc131RestoreAgenda(view){if(view){yearViewYear.value=view.year;yearViewMonth.value=view.month;yearViewMode.value=view.mode;}yearViewModal.classList.add('open');yearViewModal.setAttribute('aria-hidden','false');renderRosterYear();yearViewModal.querySelector('.roster-year-card').scrollTop=view?.scroll??hc128AgendaScroll;}
+function openAgenda(){hc128AgendaScroll=0;yearViewYear.value=new Date().getFullYear();yearViewMonth.value=new Date().getMonth();yearViewMode.value='month';renderRosterYear();openPlannerOverlay('roster-year',yearViewModal);requestAnimationFrame(()=>{if(yearViewModal.classList.contains('open'))yearViewModal.querySelector('.ry-today')?.scrollIntoView({block:'center'});});}
 document.getElementById('hc128AgendaTab').onclick=openAgenda;
 if(new URLSearchParams(location.search).get('agenda')==='1')window.addEventListener('load',openAgenda,{once:true});
 let hc128AgendaScroll=0;
-function agendaHide(){hc128AgendaScroll=yearViewModal.querySelector('.roster-year-card').scrollTop;yearViewModal.classList.remove('open');yearViewModal.setAttribute('aria-hidden','true');}
-function agendaEdit(id){const item=entries.find(e=>e.id===id);if(!item)return;agendaHide();openModal('appointment',item);}
+function agendaHide(){hc128AgendaScroll=yearViewModal.querySelector('.roster-year-card').scrollTop;history.replaceState({...history.state,hcAgendaView:{year:yearViewYear.value,month:yearViewMonth.value,mode:yearViewMode.value,scroll:hc128AgendaScroll}},'',location.href);yearViewModal.classList.remove('open');yearViewModal.setAttribute('aria-hidden','true');}
+function agendaEdit(id){const item=entries.find(e=>e.id===id);if(!item)return;agendaHide();openModal(item.type,item);}
 function agendaRoster(date){agendaHide();openRosterModal();const d=new Date(date+'T12:00:00'),p=rosterPeriodForDate(d);if(!Array.from(els.rosterYear.options).some(o=>o.value===String(p.year)))els.rosterYear.add(new Option(p.year,p.year));els.rosterYear.value=p.year;els.rosterPeriod.value=p.period;renderRosterPeriod(hc63RosterWeek(rosterPeriodStart(p.year,p.period),d));els.rosterDays.querySelector(`[data-roster-date="${date}"]`)?.scrollIntoView({block:'center'});}
 
 yearViewYear.onchange=renderRosterYear;
@@ -934,8 +935,18 @@ function stepAgendaMonth(delta){const d=new Date(Number(yearViewYear.value),Numb
 document.getElementById('yearViewPrev').onclick=()=>stepAgendaMonth(-1);
 document.getElementById('yearViewNext').onclick=()=>stepAgendaMonth(1);
 document.getElementById('yearViewGrid').addEventListener('click',event=>{const edit=event.target.closest('[data-agenda-edit]');if(edit){agendaEdit(edit.dataset.agendaEdit);return;}const add=event.target.closest('[data-agenda-date]');if(add){const date=add.dataset.agendaDate;const menu=document.getElementById('agendaDayActions');menu.hidden=false;menu.dataset.date=date;document.getElementById('agendaDayLabel').textContent=hcPrettyDate(date);return;}const month=event.target.closest('.ry-month');if(month&&yearViewMode.value==='year'){yearViewMonth.value=month.id.slice(9);yearViewMode.value='month';renderRosterYear();}});
+document.getElementById('yearViewToday').onclick=()=>{yearViewYear.value=new Date().getFullYear();yearViewMonth.value=new Date().getMonth();yearViewMode.value='month';renderRosterYear();yearViewModal.querySelector('.ry-today')?.scrollIntoView({block:'center'});};
 document.getElementById('yearViewClose').onclick=()=>closePlannerOverlay('roster-year',yearViewModal);
 document.getElementById('yearViewPrint').onclick=()=>{document.body.classList.add('ry-print');try{window.print();}finally{document.body.classList.remove('ry-print');}};
 
-document.getElementById('agendaDayActions').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action)return;const menu=document.getElementById('agendaDayActions'),date=menu.dataset.date;menu.hidden=true;if(action==='appointment'){agendaHide();openModal('appointment');els.entryDate.value=date;}if(action==='roster')agendaRoster(date);});
+document.getElementById('agendaDayActions').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action)return;const menu=document.getElementById('agendaDayActions'),date=menu.dataset.date;menu.hidden=true;if(action==='appointment'){agendaHide();openModal('appointment');els.entryDate.value=date;}if(action==='roster')agendaRoster(date);if(action==='task'){agendaHide();openModal('task');els.entryDate.value=date;els.hasDeadline.checked=true;els.hasDeadline.dispatchEvent(new Event('change'));els.deadline.value=date;}});
 document.getElementById('yearViewGrid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-agenda-edit]')){e.preventDefault();agendaEdit(e.target.dataset.agendaEdit);}});
+
+// 132: mobile controls reuse existing desktop controls.
+const hc132Card=yearViewModal.querySelector('.roster-year-card');
+function hc132SyncPeriod(){document.getElementById('hc132Period').textContent=(yearViewMode.value==='month'?yearMonthNames[Number(yearViewMonth.value)]+' ':'')+yearViewYear.value;}
+new MutationObserver(hc132SyncPeriod).observe(document.getElementById('rosterYearTitle'),{childList:true});hc132SyncPeriod();
+for(const [a,b] of [['hc132Prev','yearViewPrev'],['hc132Next','yearViewNext'],['hc132Print','yearViewPrint'],['hc132Close','yearViewClose']])document.getElementById(a).onclick=()=>document.getElementById(b).click();
+document.getElementById('hc132Period').onclick=()=>hc132Card.classList.toggle('hc132-period-open');
+document.getElementById('hc132Info').onclick=e=>e.currentTarget.setAttribute('aria-expanded',String(hc132Card.classList.toggle('hc132-info-open')));
+document.getElementById('yearViewGrid').addEventListener('change',e=>{const id=e.target.dataset.agendaCheck;if(!id)return;const item=entries.find(x=>x.id===id&&x.type==='task');if(!item)return;if(item.repeat&&item.repeat!=='none'){item.completedPeriods=[...new Set([...(item.completedPeriods||[]),periodKey(item.repeat)])];}else{item.done=true;item.lastCompletedDate=todayKey();}persist();render();});

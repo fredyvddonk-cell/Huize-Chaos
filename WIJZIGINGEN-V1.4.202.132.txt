@@ -1,0 +1,1 @@
+132: mobiele agenda compacter; taken met deadline toevoegen, wijzigen en afronden; compleet recept plakken en HC JSON importeren. PDF en link gebruiken bestaande import.
