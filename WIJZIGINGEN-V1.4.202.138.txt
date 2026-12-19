@@ -1,0 +1,1 @@
+Gelegenheden: compacte paarse kop, kosten op één rij, menu per gang, één toevoegknop, verborgen invoervelden, gerechtacties via drie puntjes. Bestaande receptkoppelingen en boodschappenlogica behouden. Versie/cache bijgewerkt.
