@@ -1,0 +1,1 @@
+Compact menu bij Gelegenheden: gang en aanklikbare receptnaam. Ingrediënten en porties blijven opgeslagen voor boodschappen. Recept opent met porties van gelegenheid en terugknop. Versie/cache bijgewerkt.
