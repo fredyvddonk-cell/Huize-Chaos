@@ -29,7 +29,9 @@ function fromCloud(data,cloudId,scope){return {...data,id:data.localId||cloudId,
 function cleanData(item){return {localId:String(item.id),type:item.type==='appointment'?'appointment':item.type==='checklist'?'checklist':'task',date:String(item.date||''),deadline:String(item.deadline||''),urgent:Boolean(item.urgent),category:['school','work','household'].includes(item.category)?item.category:'',title:String(item.title||''),time:String(item.time||''),endTime:String(item.endTime||''),personUid:String(item.personUid||''),personName:String(item.personName||''),participants:Array.isArray(item.participants)?item.participants.map(firstName).filter(Boolean):[],linkedAppointmentId:String(item.linkedAppointmentId||''),note:String(item.note||''),done:Boolean(item.done),repeat:String(item.repeat||'none'),completedPeriods:Array.isArray(item.completedPeriods)?item.completedPeriods:[],manualWeekKey:String(item.manualWeekKey||''),lastCompletedDate:String(item.lastCompletedDate||''),nextDueDate:String(item.nextDueDate||''),checklistTasks:Array.isArray(item.checklistTasks)?item.checklistTasks.map(value=>String(value)).filter(Boolean):[],showBeforeDays:Number(item.showBeforeDays||0),showMoment:String(item.showMoment||'evening'),checklistStates:item.checklistStates&&typeof item.checklistStates==='object'?item.checklistStates:{},skippedOccurrences:Array.isArray(item.skippedOccurrences)?item.skippedOccurrences:[],createdAt:Number(item.createdAt||Date.now()),visibility:item.visibility==='private'?'private':'shared',addedBy:item.addedBy||user?.uid||'',addedByName:firstName(item.addedByName||user?.displayName)}}
 
 function saveLocalPlanner(items){
-  localStorage.setItem(PLANNER_KEY,JSON.stringify(items));
+  const serialized=JSON.stringify(items);
+  if(localStorage.getItem(PLANNER_KEY)===serialized)return;
+  localStorage.setItem(PLANNER_KEY,serialized);
   window.dispatchEvent(new Event('huize-chaos-planner-cloud-applied'));
   // renderToday luistert al naar huize-chaos-planner-changed. Tijdens cloud-apply zijn
   // er geen nieuwe patches, dus dit veroorzaakt geen terugschrijf-lus.
@@ -123,7 +125,13 @@ window.saveHuizeChaosHomeRoutineState=async(index,done,date)=>{
   }catch(error){fail(error)}
 };
 
-async function refresh({quiet=false}={}){
+let hc134_refresh=null;
+function refresh(...args){
+ if(hc134_refresh)return hc134_refresh;
+ hc134_refresh=refreshImpl(...args).finally(()=>{hc134_refresh=null;});
+ return hc134_refresh;
+}
+async function refreshImpl({quiet=false}={}){
   if(!user||!allowed||document.visibilityState==='hidden')return;
   try{
     if(!quiet)setStatus('Synchroniseren…');
@@ -136,7 +144,7 @@ async function refresh({quiet=false}={}){
 }
 function startRefreshTimer(){
   clearInterval(refreshTimer);
-  refreshTimer=setInterval(()=>refresh({quiet:true}),4000);
+  refreshTimer=setInterval(()=>refresh({quiet:true}),30000);
 }
 
 window.addEventListener('huize-chaos-planner-changed',()=>{

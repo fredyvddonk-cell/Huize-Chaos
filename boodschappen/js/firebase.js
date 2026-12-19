@@ -497,14 +497,26 @@ function applySnapshot(snapshot) {
   if (syncPending || products.some(x => x.shopping && !x.cloudId)) scheduleSync();
 }
 
-async function refreshItemsFromServer() {
+let hc134_refreshItemsFromServer=null;
+function refreshItemsFromServer(...args){
+ if(hc134_refreshItemsFromServer)return hc134_refreshItemsFromServer;
+ hc134_refreshItemsFromServer=refreshItemsFromServerImpl(...args).finally(()=>{hc134_refreshItemsFromServer=null;});
+ return hc134_refreshItemsFromServer;
+}
+async function refreshItemsFromServerImpl() {
   if (!user || !role || document.visibilityState === 'hidden') return;
   const snapshot = await getDocsFromServer(itemsRef);
   applySnapshot(snapshot);
 }
 
 
-async function refreshSharedStateFromServer(){
+let hc134_refreshSharedStateFromServer=null;
+function refreshSharedStateFromServer(...args){
+ if(hc134_refreshSharedStateFromServer)return hc134_refreshSharedStateFromServer;
+ hc134_refreshSharedStateFromServer=refreshSharedStateFromServerImpl(...args).finally(()=>{hc134_refreshSharedStateFromServer=null;});
+ return hc134_refreshSharedStateFromServer;
+}
+async function refreshSharedStateFromServerImpl(){
   if(!user || !role || document.visibilityState === 'hidden') return;
   const [inventorySnap, insightSnap, recipesSnap] = await Promise.all([
     getDoc(inventoryRef), getDoc(insightRef), getDoc(recipesRef)
@@ -526,7 +538,7 @@ function startServerRefresh() {
   clearInterval(serverRefreshTimer);
   serverRefreshTimer = setInterval(() => {
     refreshItemsFromServer().catch(error => console.error('Servercontrole boodschappen mislukt', error));
-  }, 15000);
+  }, 30000);
 }
 
 async function syncNow() {

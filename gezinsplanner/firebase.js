@@ -181,7 +181,13 @@ async function openFor(currentUser){
   }
 }
 
-async function refreshRoutineFromServer({quiet=false}={}){
+let hc134_refreshRoutineFromServer=null;
+function refreshRoutineFromServer(...args){
+ if(hc134_refreshRoutineFromServer)return hc134_refreshRoutineFromServer;
+ hc134_refreshRoutineFromServer=refreshRoutineFromServerImpl(...args).finally(()=>{hc134_refreshRoutineFromServer=null;});
+ return hc134_refreshRoutineFromServer;
+}
+async function refreshRoutineFromServerImpl({quiet=false}={}){
   if(!user || !role || document.visibilityState === 'hidden') return;
   try{
     const routineSnap=await getDocFromServer(routineRef);
@@ -191,7 +197,13 @@ async function refreshRoutineFromServer({quiet=false}={}){
     console.error('Routine servercontrole',error);
   }
 }
-async function refreshPlannerFromServer(){
+let hc134_refreshPlannerFromServer=null;
+function refreshPlannerFromServer(...args){
+ if(hc134_refreshPlannerFromServer)return hc134_refreshPlannerFromServer;
+ hc134_refreshPlannerFromServer=refreshPlannerFromServerImpl(...args).finally(()=>{hc134_refreshPlannerFromServer=null;});
+ return hc134_refreshPlannerFromServer;
+}
+async function refreshPlannerFromServerImpl(){
   if(!user || !role || document.visibilityState === 'hidden') return;
   const sharedSnap=await getDocsFromServer(sharedRef);
   sharedItems=new Map();sharedSnap.forEach(item=>sharedItems.set(item.id,item.data()));sharedReady=true;
@@ -204,7 +216,7 @@ async function refreshPlannerFromServer(){
 }
 function startRoutineRefreshTimer(){
   clearInterval(routineRefreshTimer);
-  routineRefreshTimer=setInterval(()=>refreshRoutineFromServer({quiet:true}),4000);
+  routineRefreshTimer=setInterval(()=>refreshRoutineFromServer({quiet:true}),30000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPlannerFromServer().catch(syncError)});
 window.addEventListener('focus',()=>refreshPlannerFromServer().catch(syncError));

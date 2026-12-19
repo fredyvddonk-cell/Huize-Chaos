@@ -400,3 +400,8 @@
 .hc124-day{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid #ddd}.hc124-day>span{font-size:.85rem;color:#666}.hc124-meal{display:flex;align-items:flex-start;gap:4px;min-width:0}.hc124-meal .week-menu-card{flex:1;min-width:0;margin:0}.hc124-swap{flex:none;width:36px;height:40px;border:1px solid #ddd;border-radius:8px;background:transparent;color:inherit;font-size:1.3rem;cursor:pointer}.hc124-meal .week-menu-recipe-link{padding:7px;min-height:42px}.hc124-meal .week-menu-recipe-link strong{font-size:.9rem}
 
 .hc125-active{background:#9279bc!important;color:white!important}.hc125-hint{font-size:.85rem;margin:4px 0}.hc125-ruil{font-size:1.15rem}.hc124-meal .week-menu-recipe-link{min-height:36px}
+
+.hc124-day.hc131-today{background:rgba(149,122,193,.12);border-radius:6px;scroll-margin-top:90px}.hc131-today>span{font-weight:700;color:inherit}
+
+/* 133: compact GV control */
+.hc133-gv{float:right;display:inline-flex!important;align-items:center;gap:4px;white-space:nowrap;margin-left:8px;font-size:.85rem;text-decoration:none!important;line-height:1.2}.hc133-gv input{width:16px!important;height:16px!important;margin:0!important;flex:none}.hc133-gv:has(input:checked){text-decoration:none!important}

@@ -1,0 +1,3 @@
+Versie 133
+GV-vinkje per ingrediënt in receptbewerking; keuze opgeslagen.
+Kruidenmixen niet als pasta herkennen. Splitsing en porties volgen GV-keuze.
