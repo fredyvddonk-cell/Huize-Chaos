@@ -1,0 +1,1 @@
+Gelegenheidsboodschappen afvinken, verwijderen en verwijderd houden. Firebase behoudt overige documentvelden.

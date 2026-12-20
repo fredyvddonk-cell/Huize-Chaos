@@ -726,7 +726,7 @@ async function startHutselSync(){
 
 window.syncHuizeChaosOccasions=async events=>{
   if(!user||!Array.isArray(events))return;
-  try{await setDoc(occasionsRef,{events,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:false})}catch(error){console.error('Gelegenheden synchroniseren mislukt',error)}
+  try{await setDoc(occasionsRef,{events,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true})}catch(error){console.error('Gelegenheden synchroniseren mislukt',error)}
 };
 
 async function startOccasionsSync(){

@@ -154,7 +154,7 @@ window.openDetail=(id,fromHistory=false)=>{
 
     <section class="occasion-section shopping-section">
       <div class="section-title"><div><h3>Boodschappen</h3><p>Maak de lijst vanuit je benodigdheden en menu. De boodschappen verschijnen daarna bij Menu → Boodschappen.</p></div><button class="primary" onclick="createShopping('${id}')">Naar Boodschappen</button></div>
-      ${(e.shopping||[]).length?`<p class="meta">${e.shopping.filter(x=>!x.done).length} boodschappen gepland. Wil je iets vanwege een aanbieding eerder kopen, zet het dan op deze week.</p><div class="early-buy-list">${e.shopping.filter(x=>!x.done).map((x,i)=>`<div class="early-buy-row"><span>${esc(x.text)} ${x.qty?`<small>${esc(x.qty)}</small>`:''}</span><button onclick="buyNow(${i})">Nu kopen</button></div>`).join('')}</div>`:'<p class="meta empty-line">Nog geen boodschappen doorgestuurd.</p>'}
+      ${(e.shopping||[]).length?`<p class="meta">${e.shopping.filter(x=>!x.done&&!x.removed).length} boodschappen gepland. Wil je iets vanwege een aanbieding eerder kopen, zet het dan op deze week.</p><div class="early-buy-list">${e.shopping.map((x,i)=>({...x,originalIndex:i})).filter(x=>!x.done&&!x.removed).map(x=>`<div class="early-buy-row"><span>${esc(x.text)} ${x.qty?`<small>${esc(x.qty)}</small>`:''}</span><button onclick="buyNow(${x.originalIndex})">Nu kopen</button></div>`).join('')}</div>`:'<p class="meta empty-line">Nog geen boodschappen doorgestuurd.</p>'}
     </section>
 
     <section class="occasion-section">
@@ -227,13 +227,14 @@ function buildEventShopping(e){
     const found=rows.find(r=>r.text.toLowerCase()===key);
     if(found){if(qty&&!found.qty)found.qty=qty;return}
     const previous=old.find(r=>String(r.text||'').trim().toLowerCase()===key);
-    rows.push({text,qty:qty||previous?.qty||'',done:Boolean(previous?.done),buyWeek:previous?.buyWeekOverride?previous.buyWeek:eventWeekKey(e.date),buyWeekOverride:Boolean(previous?.buyWeekOverride),store:previous?.store||'',category:previous?.category||'',unit:previous?.unit||''});
+    rows.push({text,removed:Boolean(previous?.removed),qty:previous?.qty||qty||'',done:Boolean(previous?.done),buyWeek:previous?.buyWeekOverride?previous.buyWeek:eventWeekKey(e.date),buyWeekOverride:Boolean(previous?.buyWeekOverride),store:previous?.store||'',category:previous?.category||'',unit:previous?.unit||''});
   };
   (e.needs||[]).filter(x=>!x.done).forEach(x=>add(x.text,x.qty));
   (e.menu||[]).forEach(x=>{
     if(x.ingredients?.length)x.ingredients.filter(i=>i.enabled!==false).forEach(i=>add(i.ingredient,[i.qty,i.unit].filter(Boolean).join(' ')));
     else String(x.needed||'').split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean).forEach(v=>add(v,''));
   });
+  old.filter(x=>x.removed&&!rows.some(r=>r.text.toLowerCase()===String(x.text||'').trim().toLowerCase())).forEach(x=>rows.push(x));
   e.shopping=rows;
   return rows;
 }
@@ -241,7 +242,7 @@ function refreshEventShoppingIfCreated(e){if(e?.shoppingCreated)buildEventShoppi
 window.createShopping=id=>{const e=events.find(x=>x.id===id);if(!e)return;normalizeEvent(e);e.shoppingCreated=true;buildEventShopping(e);save();window.location.href='../boodschappen/?page=list'};
 window.buyNow=i=>{const e=current();if(!e||!e.shopping[i])return;e.shopping[i].buyWeek=currentWeekKey();e.shopping[i].buyWeekOverride=true;save();openDetail(e.id)};
 window.updateShopping=(i,k,v)=>{const e=current();if(!e)return;e.shopping[i][k]=v;save();openDetail(e.id)};
-window.deleteShopping=i=>{const e=current();if(!e)return;e.shopping.splice(i,1);save();openDetail(e.id)};
+window.deleteShopping=i=>{const e=current();if(!e)return;if(!e.shopping[i])return;e.shopping[i].removed=true;e.shopping[i].done=false;save();openDetail(e.id)};
 window.clearShopping=id=>{const e=events.find(x=>x.id===id);if(!e||!confirm('Boodschappenlijst leegmaken?'))return;e.shopping=[];e.shoppingCreated=false;save();openDetail(id)};
 window.addNeed=id=>{const e=events.find(x=>x.id===id);const text=$('#newNeed').value.trim();if(!e||!text)return;normalizeEvent(e);e.needs.push({text,qty:$('#newNeedQty').value.trim(),done:false});refreshEventShoppingIfCreated(e);save();openDetail(id)};
 window.updateNeed=(i,k,v)=>{const e=current();if(!e)return;e.needs[i][k]=v;refreshEventShoppingIfCreated(e);save();openDetail(e.id)};
