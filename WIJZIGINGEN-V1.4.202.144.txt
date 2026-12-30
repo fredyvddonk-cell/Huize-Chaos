@@ -1,0 +1,8 @@
+V1.4.202.144 – Gegevensbescherming en agenda
+- Voorstellen (nog doorgeven/doorgegeven) zichtbaar in maand- en jaaragenda, naast een bestaande dienst.
+- Via plusje in agenda direct dienst toevoegen, status kiezen, voorstellen aanpassen en definitief maken.
+- Dagelijkse online back-ups van online HC-gegevens bij openen van Home of Gezinsplanner door eigenaar; laatste 30 dagelijkse kopieën behouden. Geen achtergrondback-up wanneer HC gesloten is.
+- Onafhankelijke lokale herstelmomenten in IndexedDB; waarschuwing en blokkade bij onverwacht gegevensverlies. Planner schrijft uitsluitend wijzigingen sinds laatste bevestigde online gegevens en controleert conflicten vóór schrijven.
+- Selectief afspraken/werkrooster herstellen, standaard alleen ontbrekende items. Veiligheidskopie vóór herstel.
+- Volledige handmatige export bevat nu ook aankopen. Lokale instellingen en bonbestanden uit volledige handmatige back-up blijven apparaatgebonden.
+BELANGRIJK: Maak vóór update een volledige handmatige back-up. Update alle apparaten. Publiceer de meegeleverde firestore.rules via Firebase Console > Firestore Database > Regels (vergelijk eventuele eigen regels; voeg de backupHistory-regel toe zonder andere regels te verwijderen). Open daarna HC Home als eigenaar en kijk bij Importeren, exporteren en koppelingen of de eerste online back-up daadwerkelijk is gemaakt. Gebruikers die oude versies blijven gebruiken omzeilen de nieuwe clientbeveiliging.

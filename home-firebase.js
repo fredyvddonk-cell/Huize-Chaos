@@ -1,3 +1,4 @@
+import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from './hc-backup-history.js?v=1.4.202.144';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js';
 import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js';
@@ -12,10 +13,13 @@ const HOME_PATCH_KEY='huizeChaosPlannerHomePatchesV164';
 const routineRef=doc(db,'households',HOUSEHOLD_ID,'plannerSettings','dailyRoutines');
 const sharedRef=collection(db,'households',HOUSEHOLD_ID,'plannerItems');
 const syncStatus=document.getElementById('syncStatus');
-let user=null,allowed=false,role='',privateRef=null,stopRoutine=null,refreshTimer=0,plannerSyncing=false;
+let user=null,allowed=false,role='',privateRef=null,stopRoutine=null,refreshTimer=0,plannerSyncing=false,recoveryBlocked=false,backupDay='',backupAttempt=0;
+const OWNER_KEY='hcBackupOwnerV144';
+function sameAccount(){return localStorage.getItem(OWNER_KEY)===user?.uid||(!localStorage.getItem(OWNER_KEY)&&role==='owner')}
+function dailyBackup(){if(!user||role!=='owner'||backupDay===dayKey()||Date.now()-backupAttempt<300000)return;backupAttempt=Date.now();const el=document.getElementById('hcBackupDailyStatus');ensureDailyHistory(db,user.uid).then(()=>{backupDay=dayKey();if(el)el.textContent='Automatische back-up: vandaag gemaakt'}).catch(e=>{console.warn(e);if(el)el.textContent='Automatische back-up controleren · open Back-up'})}
 
 function setStatus(text,state=''){
-  if(!syncStatus)return;
+  if(!syncStatus||recoveryBlocked&&state!=='error')return;
   syncStatus.textContent=text;
   syncStatus.className=`sync-status ${state}`.trim();
 }
@@ -39,7 +43,7 @@ function saveLocalPlanner(items){
 }
 
 async function refreshPlannerFromServer(){
-  if(!user||!allowed)return;
+  if(!user||!allowed||recoveryBlocked)return;
   const sharedSnap=await getDocsFromServer(sharedRef);
   let remote=[];
   sharedSnap.forEach(s=>remote.push(fromCloud(s.data(),s.id,'shared')));
@@ -48,20 +52,28 @@ async function refreshPlannerFromServer(){
     privateSnap.forEach(s=>remote.push(fromCloud(s.data(),s.id,'private')));
   }
   // Een lokale afvinkactie mag niet kort terug in beeld komen terwijl de server-write loopt.
-  const patches=homePatches();
+  const patches=sameAccount()?homePatches():[];
   if(patches.length){
     const byId=new Map(patches.map(p=>[String(p.id),p.item]));
     remote=remote.map(item=>{const patch=byId.get(String(item.id));return patch?{...item,...patch,id:item.id,cloudId:item.cloudId,cloudScope:item.cloudScope}:item});
   }
   const local=readJson(PLANNER_KEY,[]);
-  const unsaved=Array.isArray(local)?local.filter(item=>!item.cloudId):[];
+  const unsaved=sameAccount()&&Array.isArray(local)?local.filter(item=>!item.cloudId):[];
   const ids=new Set(remote.map(item=>String(item.id)));
   unsaved.forEach(item=>{if(!ids.has(String(item.id)))remote.push(item)});
+  if(sameAccount()&&Array.isArray(local)&&local.length){
+    const loss=lossReport(local.filter(x=>x.cloudId),remote);
+    if(loss.danger){recoveryBlocked=true;try{const saved=await saveLocalRecovery(user.uid,local,'voor onverwachte online verwijdering');if(!saved)throw Error('Geen veiligheidskopie');if(!confirm('Online ontbreken '+loss.count+' planneritems. Er is een lokale veiligheidskopie gemaakt. Online gegevens accepteren? Annuleren bewaart het lokale rooster en blokkeert de sync.')){setStatus('Sync geblokkeerd · open Back-up','error');return}recoveryBlocked=false;}catch(e){console.error(e);setStatus('Sync geblokkeerd · veiligheidskopie mislukt','error');return}}
+    saveLocalRecovery(user.uid,local,'dagelijks').catch(console.warn);
+  }
   saveLocalPlanner(remote);
+  localStorage.setItem(OWNER_KEY,user.uid);
+  if(remote.length)saveLocalRecovery(user.uid,remote,'dagelijks').catch(console.warn);
+  dailyBackup();
 }
 
 async function syncHomePatches(){
-  if(plannerSyncing||!user||!allowed)return;
+  if(plannerSyncing||!user||!allowed||recoveryBlocked||!sameAccount())return;
   const patches=homePatches();
   if(!patches.length)return;
   plannerSyncing=true;
@@ -154,7 +166,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('focus',refresh);
 startRefreshTimer();
 onAuthStateChanged(auth,currentUser=>{
-  user=currentUser;allowed=false;role='';privateRef=null;
+  user=currentUser;allowed=false;role='';privateRef=null;recoveryBlocked=false;backupDay='';backupAttempt=0;
   if(stopRoutine){stopRoutine();stopRoutine=null}
   if(!currentUser){setStatus('Niet aangemeld');return}
   connect(currentUser).catch(fail);

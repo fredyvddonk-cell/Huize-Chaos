@@ -1,3 +1,4 @@
+import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from '../hc-backup-history.js?v=1.4.202.144';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js';
 import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js';
@@ -30,6 +31,11 @@ let privateReady=false;
 let cloudReady=false;
 let applyingCloud=false;
 let syncing=false;
+let syncPending=false,revision=0,appliedShared=new Map(),appliedPrivate=new Map(),lossPending=false,blocked=false,backupDay='',backupAttempt=0;
+const OWNER_KEY='hcBackupOwnerV144';
+function sameAccount(){return localStorage.getItem(OWNER_KEY)===user?.uid||(!localStorage.getItem(OWNER_KEY)&&role==='owner')}
+function localRecovery(items,reason){return user&&sameAccount()?saveLocalRecovery(user.uid,items,reason):Promise.resolve(null)}
+function dailyBackup(){if(!user||role!=='owner'||backupDay===dayKey()||Date.now()-backupAttempt<300000)return;backupAttempt=Date.now();ensureDailyHistory(db,user.uid).then(()=>{backupDay=dayKey()}).catch(e=>{console.warn('Automatische back-up niet gelukt',e);if(!blocked)setStatus('Back-up controleren','error')})}
 let syncTimer=0;
 let stopListeners=[];
 let routineRefreshTimer=0;
@@ -38,7 +44,7 @@ const HOME_PATCH_KEY='huizeChaosPlannerHomePatchesV164';
 const ROUTINE_MIGRATION_KEY='huizeChaosRoutineCloudMigratedV189';
 const firstName=value=>String(value||'').trim().split(/\s+/)[0]||'Gezinslid';
 
-function setStatus(text,state=''){syncStatus.textContent=text;syncStatus.className=`sync-status ${state}`.trim();syncStatus.hidden=/^(Gesynchroniseerd|Niet aangemeld)$/.test(text)}
+function setStatus(text,state=''){if(blocked&&state!=='error')return;syncStatus.textContent=text;syncStatus.className=`sync-status ${state}`.trim();syncStatus.hidden=/^(Gesynchroniseerd|Niet aangemeld)$/.test(text)}
 function stopAll(){stopListeners.forEach(stop=>stop());stopListeners=[]}
 function showSignedOut(){gate.hidden=false;gate.classList.remove('ready');message.textContent='Meld je aan met Google om de gezamenlijke gezinsplanner te openen.';signInButton.hidden=false;signOutButton.hidden=true;accessBox.hidden=true;setStatus('Niet aangemeld')}
 function showWaiting(currentUser){gate.hidden=false;gate.classList.remove('ready');message.textContent=`Je bent aangemeld als ${currentUser.displayName||currentUser.email||'Google-gebruiker'}, maar hebt nog geen toegang.`;signInButton.hidden=true;signOutButton.hidden=false;accessBox.hidden=false;accessUid.textContent=currentUser.uid;setStatus('Wacht op toegang')}
@@ -49,59 +55,47 @@ function fromCloud(data,cloudId,scope){return {...data,id:data.localId||cloudId,
 function homePatches(){try{const value=JSON.parse(localStorage.getItem(HOME_PATCH_KEY)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 function mergeHomePatches(items,patches){if(!patches.length)return items;const byId=new Map(patches.map(patch=>[String(patch.id),patch.item]));return items.map(item=>{const patch=byId.get(String(item.id));return patch?{...item,...patch,id:item.id,cloudId:item.cloudId,cloudScope:item.cloudScope}:item})}
 
-function applyCombined(){
-  if(!sharedReady||!privateReady)return;
-  if(syncing)return;
-  const local=window.getHuizeChaosPlannerEntries();
-  const legacyRemote=[...sharedItems.values()].some(data=>LEGACY_HOUSEHOLD_IDS.has(data.localId));
-  let remote=[...sharedItems].map(([id,data])=>fromCloud(data,id,'shared')).filter(item=>!LEGACY_HOUSEHOLD_IDS.has(item.id));
-  if(role==='owner')remote.push(...[...privateItems].map(([id,data])=>fromCloud(data,id,'private')));
-  const pendingHome=homePatches();
-  remote=mergeHomePatches(remote,pendingHome);
-  const unsaved=local.filter(item=>!item.cloudId&&(role==='owner'||(cloudReady&&item.visibility!=='private')));
-  if(!remote.length&&unsaved.length){cloudReady=true;setStatus('Synchroniseren…');scheduleSync();return}
-  applyingCloud=true;
-  window.replaceHuizeChaosPlannerEntries([...remote,...unsaved.filter(item=>!remote.some(saved=>saved.id===item.id))]);
-  applyingCloud=false;
-  cloudReady=true;
-  setStatus('Gesynchroniseerd','online');
-  if(unsaved.length||legacyRemote||pendingHome.length||JSON.stringify(window.getHuizeChaosPlannerEntries().map(x=>[x.id,x.lastCompletedDate||'']))!==JSON.stringify([...remote,...unsaved.filter(item=>!remote.some(saved=>saved.id===item.id))].map(x=>[x.id,x.lastCompletedDate||''])))scheduleSync();
+function combinedRemote(){let remote=[...sharedItems].map(([id,data])=>fromCloud(data,id,'shared')).filter(item=>!LEGACY_HOUSEHOLD_IDS.has(item.id));if(role==='owner')remote.push(...[...privateItems].map(([id,data])=>fromCloud(data,id,'private')));return remote;}
+function applyCombined(accepted=false){
+ if(!sharedReady||!privateReady||syncing||syncPending||lossPending||blocked)return;
+ const local=window.getHuizeChaosPlannerEntries(),remote=combinedRemote(),pendingHome=sameAccount()?homePatches():[];
+ const unsaved=(sameAccount()?local:[]).filter(item=>!item.cloudId&&(role==='owner'||(cloudReady&&item.visibility!=='private')));
+ const next=[...mergeHomePatches(remote,pendingHome),...unsaved.filter(item=>!remote.some(saved=>saved.id===item.id))];
+ const loss=lossReport(local.filter(x=>x.cloudId),next);
+ if(!accepted&&sameAccount()&&loss.danger){lossPending=true;cloudReady=false;const account=user.uid;localRecovery(local,'voor onverwachte online verwijdering').then(saved=>{if(!saved)throw Error('Geen lokale veiligheidskopie');if(user?.uid!==account)return;lossPending=false;const latest=lossReport(window.getHuizeChaosPlannerEntries().filter(x=>x.cloudId),combinedRemote());if(!latest.danger){applyCombined();return}if(confirm('Online ontbreken '+latest.count+' planneritems. Er is een lokale veiligheidskopie gemaakt. Online gegevens accepteren? Annuleren bewaart het lokale rooster en blokkeert synchronisatie.')){applyCombined(true)}else{blocked=true;setStatus('Sync geblokkeerd · open Back-up','error')}}).catch(e=>{lossPending=false;blocked=true;console.error(e);setStatus('Sync geblokkeerd · veiligheidskopie mislukt','error')});return;}
+ if(sameAccount())localRecovery(local,'dagelijks').catch(console.warn);
+ appliedShared=new Map(sharedItems);appliedPrivate=new Map(privateItems);
+ applyingCloud=true;window.replaceHuizeChaosPlannerEntries(next);applyingCloud=false;cloudReady=true;localStorage.setItem(OWNER_KEY,user.uid);
+ localRecovery(next,'dagelijks').catch(console.warn);
+ dailyBackup();setStatus('Gesynchroniseerd','online');
+ if(unsaved.length||pendingHome.length||[...sharedItems.values()].some(data=>LEGACY_HOUSEHOLD_IDS.has(data.localId))||JSON.stringify(window.getHuizeChaosPlannerEntries().map(x=>[x.id,x.lastCompletedDate||'']))!==JSON.stringify(next.map(x=>[x.id,x.lastCompletedDate||''])))scheduleSync();
 }
-
+function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value}
+function equalData(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b))}
+function baselineData(raw,id,scope){return raw?cleanData(fromCloud(raw,id,scope)):null}
 async function syncNow(){
-  if(!cloudReady||!user||applyingCloud)return;
-  syncing=true;
-  const entries=window.getHuizeChaosPlannerEntries();
-  const activeShared=new Set();
-  const activePrivate=new Set();
-  const batch=writeBatch(db);
-  for(const item of entries){
-    const scope=role==='owner'&&item.visibility==='private'?'private':'shared';
-    if(!item.cloudId)item.cloudId=crypto.randomUUID();
-    const target=scope==='private'?privateRef:sharedRef;
-    const active=scope==='private'?activePrivate:activeShared;
-    active.add(item.cloudId);
-    batch.set(doc(target,item.cloudId),{...cleanData({...item,visibility:scope}),updatedAt:serverTimestamp()},{merge:true});
-    item.cloudScope=scope;
-  }
-  for(const id of sharedItems.keys())if(!activeShared.has(id))batch.delete(doc(sharedRef,id));
-  if(role==='owner')for(const id of privateItems.keys())if(!activePrivate.has(id))batch.delete(doc(privateRef,id));
-  await batch.commit();
-  // Controleer na het schrijven expliciet de serverstatus. Een lokale Firestore-cache
-  // mag niet langer ten onrechte als 'gesynchroniseerd' worden getoond.
-  const sharedSnap=await getDocsFromServer(sharedRef);
-  sharedItems=new Map();sharedSnap.forEach(item=>sharedItems.set(item.id,item.data()));sharedReady=true;
-  if(role==='owner'){
-    const privateSnap=await getDocsFromServer(privateRef);
-    privateItems=new Map();privateSnap.forEach(item=>privateItems.set(item.id,item.data()));privateReady=true;
-  }
-  localStorage.removeItem(HOME_PATCH_KEY);
-  localStorage.setItem('huizeChaosPlannerV130',JSON.stringify(entries));
-  syncing=false;
-  applyCombined();
-  setStatus('Gesynchroniseerd','online');
+ if(!cloudReady||!user||applyingCloud||blocked||syncing)return;
+ syncing=true;const startRevision=revision,account=user.uid;
+ const current=window.getHuizeChaosPlannerEntries().map(x=>({...x})),activeShared=new Set(),activePrivate=new Set(),ops=[],assigned=[];
+ const before=[...appliedShared].map(([id,data])=>fromCloud(data,id,'shared')).concat(role==='owner'?[...appliedPrivate].map(([id,data])=>fromCloud(data,id,'private')):[]);
+ const loss=lossReport(before,current);
+ if(loss.count){const saved=await localRecovery(before,'voor verwijderen');if(!saved)throw Error('Veiligheidskopie niet opgeslagen.');if(loss.danger&&!confirm('Je staat op het punt '+loss.count+' planneritems te verwijderen. De veiligheidskopie is opgeslagen. Doorgaan?')){blocked=true;throw Error('Verwijderingen geannuleerd. Open Back-up of herlaad HC.');}}
+ await localRecovery(current,'dagelijks').catch(console.warn);
+ for(const item of current){const scope=role==='owner'&&item.visibility==='private'?'private':'shared',target=scope==='private'?privateRef:sharedRef,active=scope==='private'?activePrivate:activeShared,baseline=scope==='private'?appliedPrivate:appliedShared;if(!item.cloudId){item.cloudId=crypto.randomUUID();assigned.push(item)}active.add(item.cloudId);const raw=baseline.get(item.cloudId),old=baselineData(raw,item.cloudId,scope),data=cleanData({...item,visibility:scope});if(!equalData(old,data))ops.push({ref:doc(target,item.cloudId),old,data,id:item.cloudId,scope});}
+ for(const [id,raw] of appliedShared)if(!activeShared.has(id))ops.push({ref:doc(sharedRef,id),old:baselineData(raw,id,'shared'),data:null,id,scope:'shared'});
+ if(role==='owner')for(const [id,raw] of appliedPrivate)if(!activePrivate.has(id))ops.push({ref:doc(privateRef,id),old:baselineData(raw,id,'private'),data:null,id,scope:'private'});
+ if(ops.length>450)throw Error('Te veel wijzigingen tegelijk; niets online gewijzigd. Maak eerst een back-up.');
+ if(user?.uid!==account)throw Error('Account gewijzigd.');
+ if(ops.length)await runTransaction(db,async t=>{const snaps=await Promise.all(ops.map(op=>t.get(op.ref)));for(let i=0;i<ops.length;i++){const op=ops[i],snap=snaps[i],live=snap.exists()?baselineData(snap.data(),op.id,op.scope):null;if(!equalData(live,op.old))throw Error('Online gegevens gewijzigd op een ander apparaat; niets overschreven.');}for(const op of ops){if(op.data)t.set(op.ref,{...op.data,updatedAt:serverTimestamp()},{merge:true});else t.delete(op.ref);}});
+ if(user?.uid!==account)return;
+ const live=window.getHuizeChaosPlannerEntries();for(const a of assigned){const x=live.find(e=>e.id===a.id);if(x&&!x.cloudId){x.cloudId=a.cloudId;x.cloudScope=a.visibility==='private'?'private':'shared';}}
+ for(const op of ops){const map=op.scope==='private'?appliedPrivate:appliedShared;if(op.data)map.set(op.id,op.data);else map.delete(op.id);}
+ localStorage.setItem('huizeChaosPlannerV130',JSON.stringify(live));localStorage.removeItem(HOME_PATCH_KEY);
+ const sharedSnap=await getDocsFromServer(sharedRef);sharedItems=new Map();sharedSnap.forEach(item=>sharedItems.set(item.id,item.data()));sharedReady=true;
+ if(role==='owner'){const privateSnap=await getDocsFromServer(privateRef);privateItems=new Map();privateSnap.forEach(item=>privateItems.set(item.id,item.data()));privateReady=true;}
+ syncing=false;syncPending=revision!==startRevision;dailyBackup();if(syncPending)scheduleSync();else applyCombined();
 }
-function scheduleSync(){if(!cloudReady||applyingCloud)return;clearTimeout(syncTimer);setStatus('Synchroniseren…');syncTimer=setTimeout(()=>syncNow().catch(error=>{syncing=false;console.error(error);setStatus('Syncfout','error')}),250)}
+function scheduleSync(){if(!cloudReady||applyingCloud||blocked)return;revision++;syncPending=true;clearTimeout(syncTimer);setStatus('Synchroniseren…');syncTimer=setTimeout(()=>syncNow().catch(error=>{syncing=false;syncPending=true;blocked=true;console.error(error);setStatus('Sync gepauzeerd · '+error.message,'error');localRecovery(window.getHuizeChaosPlannerEntries(),'syncfout').catch(console.warn)}),250)}
 window.schedulePlannerCloudSync=scheduleSync;
 window.schedulePlannerBigStateSync=state=>{if(!cloudReady||!user)return;setDoc(bigStateRef,{...state,updatedAt:serverTimestamp()},{merge:true}).catch(error=>{console.error(error);setStatus('Syncfout','error')})};
 
@@ -171,8 +165,8 @@ async function openFor(currentUser){
     gate.classList.add('ready');gate.hidden=true;signOutButton.hidden=false;setStatus('Verbinden…');
     stage='luisteraars starten';
     stopAll();sharedReady=false;privateReady=role!=='owner';
-    stopListeners.push(onSnapshot(sharedRef,snapshot=>{sharedItems=new Map();snapshot.forEach(item=>sharedItems.set(item.id,item.data()));sharedReady=true;applyCombined()},syncError));
-    if(role==='owner')stopListeners.push(onSnapshot(privateRef,snapshot=>{privateItems=new Map();snapshot.forEach(item=>privateItems.set(item.id,item.data()));privateReady=true;applyCombined()},syncError));
+    stopListeners.push(onSnapshot(sharedRef,{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;sharedItems=new Map();snapshot.forEach(item=>sharedItems.set(item.id,item.data()));sharedReady=true;applyCombined()},syncError));
+    if(role==='owner')stopListeners.push(onSnapshot(privateRef,{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;privateItems=new Map();snapshot.forEach(item=>privateItems.set(item.id,item.data()));privateReady=true;applyCombined()},syncError));
     stopListeners.push(onSnapshot(bigStateRef,snapshot=>{if(snapshot.exists())window.applyHuizeChaosBigState(snapshot.data())},syncError));
     stopListeners.push(onSnapshot(routineRef,snapshot=>{applyRoutineSnapshot(snapshot).catch(syncError)},syncError));
   }catch(error){
@@ -216,7 +210,7 @@ async function refreshPlannerFromServerImpl(){
 }
 function startRoutineRefreshTimer(){
   clearInterval(routineRefreshTimer);
-  routineRefreshTimer=setInterval(()=>refreshRoutineFromServer({quiet:true}),30000);
+  routineRefreshTimer=setInterval(()=>{refreshRoutineFromServer({quiet:true});dailyBackup()},30000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPlannerFromServer().catch(syncError)});
 window.addEventListener('focus',()=>refreshPlannerFromServer().catch(syncError));
@@ -234,4 +228,4 @@ signInButton.addEventListener('click',async()=>{try{await signInWithPopup(auth,p
 signOutButton.addEventListener('click',()=>signOut(auth));
 document.getElementById('copyAccessUid').addEventListener('click',async()=>{await navigator.clipboard.writeText(accessUid.textContent);document.getElementById('copyAccessUid').textContent='Gekopieerd'});
 getRedirectResult(auth).catch(console.error);
-onAuthStateChanged(auth,currentUser=>{user=currentUser;cloudReady=false;stopAll();if(!currentUser){role='';showSignedOut();return}openFor(currentUser).catch(error=>{console.error('Gezinsplanner diagnose',error);message.textContent=diagnosticText(error);setStatus('Toegangsfout','error')})});
+onAuthStateChanged(auth,currentUser=>{user=currentUser;cloudReady=false;syncPending=false;syncing=false;blocked=false;lossPending=false;appliedShared=new Map();appliedPrivate=new Map();backupDay='';backupAttempt=0;clearTimeout(syncTimer);stopAll();if(!currentUser){role='';showSignedOut();return}openFor(currentUser).catch(error=>{console.error('Gezinsplanner diagnose',error);message.textContent=diagnosticText(error);setStatus('Toegangsfout','error')})});

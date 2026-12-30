@@ -57,6 +57,14 @@ service cloud.firestore {
     }
 
 
+    // Afgeschermde herstelgeschiedenis, alleen toegankelijk voor de eigen eigenaar.
+    match /households/huize-chaos/members/{uid}/backupHistory/{day} {
+      allow read, write: if isOwner() && request.auth.uid == uid;
+      match /parts/{part} {
+        allow read, write: if isOwner() && request.auth.uid == uid;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
