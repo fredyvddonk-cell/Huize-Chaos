@@ -1,0 +1,1 @@
+Voorraadstatus rechtstreeks vanuit recept wijzigen; centrale voorraad lokaal en via Firebase bijwerken.
