@@ -1,5 +1,5 @@
 // Pure backup validation, compact receipt encoding and restore planning.
-export const VERSION='1.4.202.147.2';
+export const VERSION='1.4.202.147.3';
 export const ROOT='households/huize-chaos';
 export const backupPaths=uid=>['insight','shoppingItems','plannerItems','plannerSettings'].map(x=>ROOT+'/'+x).concat(['privatePlannerItems','privateNotes'].map(x=>ROOT+'/members/'+uid+'/'+x));
 export const localKey=k=>/^(hc(?:[-_0-9]|[A-Z])|household-|huize-chaos-|huizeChaos)/.test(k);

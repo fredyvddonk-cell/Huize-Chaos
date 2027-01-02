@@ -5,14 +5,12 @@ const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 const env=(extra={})=>{const c={Date,JSON,console,URL,URLSearchParams,location:{search:""},scrollTo(){},Response,crypto:require('node:crypto').webcrypto,localStorage:storage(),document:{body:{classList:{toggle(){}}},getElementById:()=>null,addEventListener(){}},addEventListener(){},...extra};c.window=c;return vm.createContext(c)};
 const execute=(c,s)=>vm.runInContext(s,c);
-test('Weekcheck: in huis en Kopen onafhankelijk, geen dubbele of onbedoelde toevoegingen',()=>{
+test('Weekcheck: selectie bewaart productstatus, geen dubbele of onbedoelde toevoegingen',()=>{
  const products=[{id:1,stockRole:'standard',status:'Niet in huis'},{id:2,stockRole:'standard'},{id:3,stockRole:'standard',shopping:true,done:true},{id:4,stockRole:'meal'},{id:5,stockRole:'standard',stockExcluded:true}];let saves=0;
- const c=env({products,page:"list",save:()=>saves++,render(){}});execute(c,read('boodschappen/js/shopping.js').split('function renderHcWeekCheck()')[0]);
- c.hcToggleWeekCheck(1,true);assert.equal(products[0].status,'In huis');assert.equal(products[0].shopping,undefined);
+ const sessionStorage=storage(),c=env({products,page:"list",sessionStorage,hc1473ShoppingParams:new URLSearchParams(),isWeeklyStock:p=>p.stockRole==='standard'&&!p.stockExcluded,save:()=>saves++,render(){}});execute(c,read('boodschappen/js/shopping.js').split('function renderHcWeekCheck()')[0]);
  c.hcToggleWeekBuy(2,true);c.hcToggleWeekBuy(3,true);c.hcToggleWeekBuy(4,true);c.hcToggleWeekBuy(5,true);c.hcAddWeekSelected();
- assert.equal(products[1].shopping,true);assert.equal(products[2].done,true);assert.equal(products[3].shopping,undefined);assert.equal(products[4].shopping,undefined);assert.equal(saves,2);
- c.hcAddWeekSelected();assert.equal(saves,2);
- c.hcToggleWeekCheck(1,false);assert.equal(products[0].status,'Niet in huis');
+ assert.equal(products[0].status,'Niet in huis');assert.equal(products[0].shopping,undefined);assert.equal(products[1].shopping,true);assert.equal(products[2].done,true);assert.equal(products[3].shopping,undefined);assert.equal(products[4].shopping,undefined);assert.equal(saves,1);
+ c.hcAddWeekSelected();assert.equal(saves,1);
 });
 test('Voorraad: status omzetten en bestaande boodschappenstatus behouden bij herhaalde selecties',()=>{
  const products=[{id:1,status:'Niet in huis',shopping:true,done:true}];const c=env({products,save(){},render(){}});
@@ -41,17 +39,17 @@ test('Offline routes: each module gets its own HTML, unknown path not Home, asse
  const c=env({self:{location:{origin:'https://test.example'},registration:{scope:'https://test.example/HC/'},addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>cache},fetch:async()=>{throw Error('offline')}});
  execute(c,read('service-worker.js'));
  const request=async(relative,mode='navigate')=>{let result;handlers.fetch({request:{url:'https://test.example/HC/'+relative,method:'GET',mode},respondWith:p=>result=p});return result};
- for(const mod of ['boodschappen','recepten','gezinsplanner','auto','aankopen','notities','gelegenheden','backup'])assert.equal(await (await request(mod+'/?hcnav=module')).text(),'./'+mod+'/index.html');
+ for(const mod of ['boodschappen','recepten','gezinsplanner','auto','aankopen','notities','gelegenheden','backup','onderhoud'])assert.equal(await (await request(mod+'/?hcnav=module')).text(),'./'+mod+'/index.html');
  assert.equal((await request('onbekend/')).status,503);
  assert.equal((await request('onbekend.js','cors')).type,'error');
 });
-test('Kassabon en menu: herkenbaar invoerveld, navigatie naar juiste module, versie 146',()=>{
+test('Kassabon en menu: herkenbaar invoerveld, navigatie naar juiste module, versie 147.3',()=>{
  assert.match(read('boodschappen/js/insight.js'),/aria-label="Productnaam" class="receipt-line-name"/);
  assert.match(read('boodschappen/style.css'),/input\.receipt-line-name\{border:1px solid/);
  assert.match(read('hc-module-nav.js'),/recepten\/\?hcnav=module/);
  assert.match(read('index.html'),/id="homeShoppingQuick" href="boodschappen\/\?hcnav=home&page=list"/);
- assert.match(read('hc-module-nav.js'),/visualViewport/);
- assert.match(read('index.html'),/V1\.4\.202\.146/);
+ assert.match(read('hc-module-nav.js'),/hc1473-nav/);
+ assert.match(read('index.html'),/V1\.4\.202\.147\.3/);
 });
 
 test('146: afval alleen huidige kalenderweek, inclusief reeds verstreken ophaaldag',()=>{const c=env();execute(c,read('hc-waste.js'));const rows=[{type:'Papier',date:'2026-12-28',interval:4},{type:'GFT',date:'2027-01-03',interval:0},{type:'Rest',date:'2027-01-04',interval:0}];assert.equal(c.hcWasteTest.weekPickups(rows,new Date(2027,0,2,12)).map(x=>x.type).join(','),'Papier,GFT');});

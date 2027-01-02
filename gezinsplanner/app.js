@@ -340,6 +340,11 @@ function renderPlannerPage(page,scroll=true){
   els.todayPage.hidden=safe!=='today';els.routinesPage.hidden=safe!=='routines';els.householdPage.hidden=safe!=='household';
   document.querySelectorAll('[data-planner-page]').forEach(button=>button.classList.toggle('active',button.dataset.plannerPage===safe));
   if(safe==='routines')renderRoutines();
+  if(safe!=='today')sessionStorage.setItem('hc1473-household-page',safe);
+  document.body.dataset.hcPlannerModule=safe==='today'?'planner':'household';
+  document.querySelector('.planner-heading-line h1').textContent=safe==='today'?'Gezinsplanner':'Huishouden';
+  document.querySelector('.planner-view-title').textContent=({today:'Vandaag',routines:'Routines',household:'Huishoudtaken'})[safe];
+  window.dispatchEvent(new Event('hc:planner-page'));
   if(safe==='household'){renderHousehold();if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
 }
 function showPlannerPage(page,fromHistory=false){
@@ -349,7 +354,9 @@ function showPlannerPage(page,fromHistory=false){
   if(plannerHistoryReady&&!fromHistory&&safe!==previous){history.pushState({...history.state,hcPlannerPage:safe,hcPlannerOverlay:''},'',location.href)}
 }
 function initializePlannerHistory(){
-  const initial=new URLSearchParams(location.search).get('section')==='household'?'household':(['today','routines','household'].includes(history.state?.hcPlannerPage)?history.state.hcPlannerPage:'today');
+  const params=new URLSearchParams(location.search), resume=params.has('hcresume'), household=params.get('section')==='household';
+  const saved=sessionStorage.getItem('hc1473-household-page');
+  const initial=household?(resume&&['household','routines'].includes(saved)?saved:'household'):(resume?'today':(['today','routines','household'].includes(history.state?.hcPlannerPage)?history.state.hcPlannerPage:'today'));
   history.replaceState({...history.state,hcPlannerPage:initial,hcPlannerOverlay:''},'',location.href);
   plannerHistoryReady=true;
   renderPlannerPage(initial,false);

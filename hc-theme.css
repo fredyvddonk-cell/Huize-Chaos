@@ -1027,3 +1027,31 @@ body.hc-module-menu-open{overflow:hidden!important}
 .hc145-waste-editor{display:grid;gap:8px;margin:10px 0}.hc145-waste-edit-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border:1px solid #e4d9ec;border-radius:12px;padding:10px}
 .hc145-waste-edit-row label{grid-column:1/-1;display:grid;gap:4px;font-size:13px;font-weight:650;min-width:0}.hc145-waste-edit-row input,.hc145-waste-edit-row select{box-sizing:border-box;width:100%;min-width:0;min-height:42px;border:1px solid #ded5e7;border-radius:9px;padding:8px;color:#2d2d37;background:white;font:inherit;font-size:16px}
 .hc145-waste-edit-row .hc146-waste-delete{grid-column:2;justify-self:end}.hc145-waste-dialog .hc145-waste-head{position:sticky;bottom:0;background:white;padding:8px 0}.hc145-waste-dialog button[type=submit]{background:#7353a5;color:white}.hc145-waste-error{color:#a12727}
+
+/* V147.3: persistent, compact module navigation, below page-specific overlays. */
+:root{--hc1473-nav-height:calc(58px + env(safe-area-inset-bottom,0px))}
+body.hc1473-enabled{padding-bottom:var(--hc1473-nav-height)!important}
+body.hc1473-enabled #openModuleMenu[hidden]{display:none!important}
+.hc1473-nav{position:fixed;inset:auto 0 0;z-index:85;display:flex;justify-content:center;align-items:stretch;gap:2px;height:var(--hc1473-nav-height);padding:3px 4px calc(3px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #ded3e8;box-shadow:0 -3px 15px #3b24440b;box-sizing:border-box}
+.hc1473-nav a,.hc1473-nav button{flex:1 1 0;max-width:122px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;text-align:center;padding:3px 1px!important;margin:0!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#595067!important;font:600 10px/1.2 system-ui,sans-serif!important;text-decoration:none!important;cursor:pointer;white-space:nowrap;box-shadow:none!important}
+.hc1473-icon{font:600 21px/1 system-ui,sans-serif;display:block}
+.hc1473-nav .hc1473-active{background:#eee6f6!important;color:#67438e!important}
+.hc1473-nav a:focus-visible,.hc1473-nav button:focus-visible,.hc1473-panel a:focus-visible,#hc1473-module-tiles a:focus-visible{outline:2px solid #7353a5;outline-offset:-2px}
+.hc1473-backdrop{position:fixed;inset:0;z-index:83;background:#35243c40}
+.hc1473-panel{position:fixed;z-index:84;bottom:calc(var(--hc1473-nav-height) + 6px);right:max(8px,env(safe-area-inset-right));width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - var(--hc1473-nav-height) - 24px);overflow:auto;background:white;border:1px solid #e3d8eb;border-radius:14px;padding:8px;box-shadow:0 6px 26px #39274030;display:grid;gap:3px;box-sizing:border-box}
+.hc1473-panel[hidden],.hc1473-backdrop[hidden]{display:none!important}
+.hc1473-panel a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border-radius:8px;color:#473755;text-decoration:none;font-weight:650;font-size:14px;box-sizing:border-box}
+.hc1473-panel a:hover,.hc1473-panel a.hc1473-active{background:#eee6f6}
+#hc1473-module-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 10px}
+#hc1473-module-tiles a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 2px;background:#fff;border:1px solid #e4d9ec;border-radius:12px;color:#5e427e;font-size:12px;font-weight:700;text-decoration:none;text-align:center;box-sizing:border-box}
+#hc1473-module-tiles a:hover{background:#eee6f6}
+body.hc1473-enabled .hc146-week-add{bottom:var(--hc1473-nav-height)}
+body.hc1473-enabled .process-done-bar{bottom:var(--hc1473-nav-height)}
+@media(max-width:700px){.hc1473-nav [data-hc-module="occasions"],.hc1473-nav [data-hc-module="maintenance"]{display:none!important}}
+@media(min-width:701px){.hc1473-nav a,.hc1473-nav button{font-size:12px!important}.hc1473-panel [data-hc-module]{display:none}}
+@media print{.hc1473-nav,.hc1473-panel,.hc1473-backdrop,#hc1473-module-tiles{display:none!important}body.hc1473-enabled{padding-bottom:0!important}}
+
+body:has(.modal.open) .hc1473-nav,body:has(dialog[open]) .hc1473-nav{visibility:hidden}
+
+body.hc1473-enabled #moduleMenu,body.hc1473-enabled #moduleMenuBackdrop{display:none!important}
+@media(min-width:701px){.hc1473-nav .hc1473-more.hc1473-active:not([aria-expanded="true"]){background:transparent!important;color:#595067!important}}

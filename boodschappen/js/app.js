@@ -194,7 +194,8 @@ window.findExistingHuizeChaosProductByName = name => findExistingProductByName(n
   localStorage.setItem(migrationKey, 'done');
 })();
 const wideDesktop=window.matchMedia('(min-width:851px)').matches;
-const requestedPage = new URLSearchParams(location.search).get('page');
+const hc1473ShoppingParams = new URLSearchParams(location.search);
+const requestedPage = hc1473ShoppingParams.get('page') || (hc1473ShoppingParams.has('hcresume') ? sessionStorage.getItem('hc-household-page-session') : null);
 let page = ['list','stock','hutsel','insight','manage'].includes(requestedPage) ? requestedPage : 'list';
 let group = localStorage.getItem('household-group') || 'store';
 
@@ -954,6 +955,7 @@ window.addEventListener('popstate',e=>{
     if(e.state.hcPage==='insight'&&e.state.hcInsightCategory) window.showHuizeChaosInsightCategory?.(e.state.hcInsightCategory,true);
   }
 });
+sessionStorage.setItem('hc-household-page-session',page);
 const initialHistoryState={...history.state,hcPage:page,hcOverlay:'',hcInsightCategory:''};
 history.replaceState(initialHistoryState,'',location.href);
 huizeChaosHistoryState=initialHistoryState;
@@ -1347,3 +1349,7 @@ function initApp() {
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
+
+// V147.3: restore the scroll position for the last visited shopping screen.
+window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('hc1473-shopping-scroll',JSON.stringify({page,y:window.scrollY,weekOpen:hcWeekOpen}))}catch(_){}});
+if(hc1473ShoppingParams.has('hcresume'))window.addEventListener('load',()=>{try{const state=JSON.parse(sessionStorage.getItem('hc1473-shopping-scroll')||'null');if(state?.page===page&&state.weekOpen===hcWeekOpen)requestAnimationFrame(()=>window.scrollTo(0,Number(state.y)||0))}catch(_){}},{once:true});

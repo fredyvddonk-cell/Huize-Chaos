@@ -1,88 +1,67 @@
+/* One shared navigation layer. Existing routes and data ownership stay intact. */
 (function(){
-  const homeTrigger=document.getElementById('openModuleMenu');
-  const parts=location.pathname.split('/').filter(Boolean);
-  const current=homeTrigger?'home':(parts.at(-1)==='index.html'?parts.at(-2):parts.at(-1));
-  const base=homeTrigger?'./':'../';
-  const items=[
-    ['home','../','Home'],
-    ['gezinsplanner','../gezinsplanner/?hcnav=module','Gezinsplanner'],
-    ['boodschappen','../boodschappen/?hcnav=module','Voorraad & Boodschappen'],
-    ['recepten','../recepten/?hcnav=module','Weekmenu & Recepten'],
-    ['auto','../auto/?hcnav=module','Auto'],
-    ['aankopen','../aankopen/?hcnav=module','Aankopen'],
-    ['notities','../notities/?hcnav=module','Mijn notities'],
-    ['gelegenheden','../gelegenheden/?hcnav=module','Feestdagen & gelegenheden'],
-    ['backup','../backup/?hcnav=module','Importeren, exporteren en koppelingen'],
-    ['manage','../boodschappen/?hcnav=module&page=manage','Beheer & instellingen']
+  const root=new URL('./',document.currentScript.src);
+  const route=location.pathname.slice(root.pathname.length).replace(/index\.html$/,'').replace(/\/$/,'');
+  const modules=[
+    ['home','Home','⌂','./','Home'],
+    ['household','Huishouden','▤','gezinsplanner/?section=household&hcresume=1','Huis'],
+    ['shopping','Boodschappen','🛒','boodschappen/?hcresume=1','Boodsch.'],
+    ['meals','Maaltijden','🍴','recepten/?hcnav=module&hcresume=1','Eten'],
+    ['planner','Gezinsplanner','▦','gezinsplanner/?hcresume=1','Planner'],
+    ['occasions','Feestdagen','🎁','gelegenheden/','Feestdagen'],
+    ['maintenance','Onderhoud','⚒','onderhoud/','Onderhoud']
   ];
-  const header=document.querySelector('.fixed-head .top, .hc-module-top, .module-topbar, .topbar');
-  if(!header||header.querySelector('.hc-global-module-menu')) return;
-
-  const menu=document.createElement('div');
-  menu.className='hc-global-module-menu';
-
-  const trigger=homeTrigger||document.createElement('button');
-  if(homeTrigger){homeTrigger.onclick=null;homeTrigger.className='home-icon-button menu-button';}
-  trigger.type='button';
-  trigger.className='hc-global-module-menu-trigger';
-  trigger.setAttribute('aria-label','Open modulemenu');
-  trigger.setAttribute('title','Ga naar een andere module');
-  trigger.setAttribute('aria-expanded','false');
-  trigger.innerHTML='<span aria-hidden="true">☰</span>';
-  if(!homeTrigger){menu.appendChild(trigger);header.appendChild(menu);}
-
-  const backdrop=document.createElement('div');
-  backdrop.className='hc-global-module-menu-backdrop';
-  backdrop.hidden=true;
-
-  const panel=document.createElement('nav');
-  panel.className='hc-global-module-menu-panel';
-  panel.setAttribute('aria-label','Huize Chaos modules');
-  panel.hidden=true;
-  items.forEach(([key,href,label])=>{
-    const a=document.createElement('a');
-    a.href=new URL(base+href.slice(3),location.href).href;
-    a.textContent=label;
-    if(key===current && !(key==='boodschappen'&&new URLSearchParams(location.search).get('page')==='manage') || key==='manage'&&current==='boodschappen'&&new URLSearchParams(location.search).get('page')==='manage') a.classList.add('active');
-    panel.appendChild(a);
-  });
-
-  const waste=document.createElement('a');waste.href=base+'?afval=1';waste.textContent='Afvalplanning';if(homeTrigger)waste.addEventListener('click',e=>{e.preventDefault();setOpen(false);window.hcWasteOpenEditor?.()});panel.appendChild(waste);
-  // Body-level overlay avoids stacking-context conflicts with search fields and sticky headers.
-  document.body.append(backdrop,panel);
-
-  let open=false;
-  function positionPanel(){
-    if(!open||panel.hidden) return;
-    const r=trigger.getBoundingClientRect();
-    const gap=8;
-    const side=12;
-    const viewport=window.visualViewport;
-    const height=viewport?.height||window.innerHeight;
-    const width=Math.max(0,Math.min(292,(viewport?.width||window.innerWidth)-side*2));
-    panel.style.setProperty('max-height',Math.max(80,height-side*2)+'px','important');
-    panel.style.setProperty('width',width+'px','important');
-    panel.style.setProperty('right','auto','important');
-    panel.style.setProperty('left',Math.max(side,(viewport?.offsetLeft||0)+(viewport?.width||window.innerWidth)-width-side)+'px','important');
-    const maxTop=Math.max(side,height-panel.offsetHeight-side);
-    panel.style.setProperty('top',((viewport?.offsetTop||0)+Math.max(side,Math.min(r.bottom+gap,maxTop)))+'px','important');
+  function current(){
+    if(route==='gezinsplanner')return document.body.dataset.hcPlannerModule==='household'?'household':'planner';
+    return ({'':'home',boodschappen:'shopping',recepten:'meals',gelegenheden:'occasions',onderhoud:'maintenance',auto:'maintenance',aankopen:'maintenance',notities:'maintenance',backup:'settings'})[route]||'home';
   }
-  function setOpen(next){
-    open=!!next;
-    trigger.setAttribute('aria-expanded',String(open));
-    trigger.classList.toggle('active',open);
-    backdrop.hidden=!open;
-    panel.hidden=!open;
-    document.body.classList.toggle('hc-module-menu-open',open);
-    if(open) requestAnimationFrame(positionPanel);
+  function link(item,compact=false){
+    const [key,label,icon,path,short]=item;
+    const a=document.createElement('a');a.href=new URL(path,root).href;a.dataset.hcModule=key;
+    a.setAttribute('aria-label',label);
+    const symbol=document.createElement('span');symbol.className='hc1473-icon';symbol.textContent=icon;symbol.setAttribute('aria-hidden','true');
+    const text=document.createElement('span');text.textContent=compact?short:label;
+    a.append(symbol,text);return a;
   }
-
-  trigger.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOpen(!open)});
-  backdrop.addEventListener('click',()=>setOpen(false));
+  // Existing global search, waste editor and settings remain reachable.
+  const bar=document.createElement('nav');bar.className='hc1473-nav';bar.setAttribute('aria-label','Hoofdnavigatie');
+  modules.forEach(item=>bar.appendChild(link(item,true)));
+  const more=document.createElement('button');more.type='button';more.className='hc1473-more';more.setAttribute('aria-expanded','false');more.setAttribute('aria-label','Meer modules en instellingen');more.innerHTML='<span class="hc1473-icon" aria-hidden="true">•••</span><span>Meer</span>';bar.append(more);
+  const backdrop=document.createElement('div');backdrop.className='hc1473-backdrop';backdrop.hidden=true;
+  const panel=document.createElement('nav');panel.id='hc1473-more-menu';panel.className='hc1473-panel';panel.setAttribute('aria-label','Meer modules en instellingen');panel.hidden=true;more.setAttribute('aria-controls',panel.id);
+  modules.slice(5).forEach(item=>panel.append(link(item)));
+  const extra=[
+    ['auto','Auto','auto/'],['purchases','Aankopen','aankopen/'],['notes','Mijn notities','notities/'],
+    ['waste','Afvalplanning','?afval=1'],['backup','Importeren, exporteren en koppelingen','backup/'],
+    ['settings','Beheer & instellingen','boodschappen/?page=manage']
+  ];
+  for(const [key,label,path] of extra){
+    const a=document.createElement('a');a.href=new URL(path,root).href;a.textContent=label;
+    if(key==='waste'&&route===''){a.addEventListener('click',e=>{e.preventDefault();setOpen(false);window.hcWasteOpenEditor?.()});}
+    panel.append(a);
+  }
+  const old=document.getElementById('openModuleMenu');
+  if(old){old.onclick=null;old.hidden=true;}
+  document.body.append(backdrop,panel,bar);
+  document.body.classList.add('hc1473-enabled');
+  function setOpen(open,focus=false){
+    panel.hidden=backdrop.hidden=!open;more.setAttribute('aria-expanded',String(open));
+    if(open&&focus)Array.from(panel.querySelectorAll('a')).find(a=>a.getClientRects().length)?.focus();else if(!open&&focus)more.focus();
+  }
+  more.addEventListener('click',()=>setOpen(panel.hidden,true));
+  backdrop.addEventListener('click',()=>setOpen(false,true));
   panel.addEventListener('click',e=>{if(e.target.closest('a'))setOpen(false)});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)setOpen(false)});
-  window.addEventListener('resize',positionPanel);
-  window.visualViewport?.addEventListener('resize',positionPanel);
-  window.visualViewport?.addEventListener('scroll',positionPanel);
-  window.addEventListener('scroll',positionPanel,{passive:true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();setOpen(false,true)}});
+  const tiles=document.getElementById('hc1473-module-tiles');
+  if(tiles)modules.slice(1).forEach(item=>tiles.append(link(item)));
+  function update(){
+    const active=current();
+    document.querySelectorAll('[data-hc-module]').forEach(a=>{const on=a.dataset.hcModule===active;a.classList.toggle('hc1473-active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    more.classList.toggle('hc1473-active',['occasions','maintenance','settings'].includes(active));
+  }
+  // Local tabs of the planner also change the logical module.
+  window.addEventListener('hc:planner-page',update);
+  window.addEventListener('popstate',()=>requestAnimationFrame(update));
+  window.addEventListener('pageshow',()=>{setOpen(false);update()});
+  update();
 })();

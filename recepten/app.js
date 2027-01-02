@@ -22,6 +22,8 @@ const list=document.querySelector('#list'),pendingBox=document.querySelector('#p
 const RECIPE_RECENT_START=new Date('2026-10-05T00:00:00+02:00').getTime();
 let current=null,edited=null,cloudReady=false,applyingCloud=false,syncTimer=0,user=null,stopCloud=null,openedFromWeekMenu=false,returnEventId='',displayServings='';
 let recipeModuleView='weekmenu',recipeHistoryReady=false;
+const hc1473RecipeResume=new URLSearchParams(location.search).has('hcresume');
+let hc1473RecipeState={};try{hc1473RecipeState=JSON.parse(sessionStorage.getItem('hc1473-meals-view')||'{}')||{}}catch(_){}
 const launchParams=new URLSearchParams(location.search),stockIngredientQuery=String(launchParams.get('ingredient')||'').trim(),stockIngredientProductId=String(launchParams.get('stockProductId')||'').trim();
 const FILTER_OPTIONS_KEY='hc-recipe-filter-options-v1',FILTER_OPTIONS_CHANGED_KEY='hc-recipe-filter-options-changed-v1';
 
@@ -858,7 +860,7 @@ const weekMenuTitle=document.querySelector('#weekMenuTitle');
 const expandedWeekPlans=new Set(JSON.parse(sessionStorage.getItem("hc104-expanded")||"[]"));
 const weekGatherChecks=new Map();
 const WEEK_MENU_SELECTED_KEY='huize-chaos-weekmenu-selected-v1';
-let selectedMenuWeek=isoWeekKey(new Date());
+let selectedMenuWeek=hc1473RecipeResume&&/^\d{4}-W\d{2}$/.test(hc1473RecipeState.week||"")?hc1473RecipeState.week:isoWeekKey(new Date());
 
 function weekMondayFromKey(key){
   const m=String(key||'').match(/^(\d{4})-W(\d{2})$/);if(!m)return new Date();
@@ -1207,7 +1209,9 @@ function hc118Generate(){
 }
 
 function hc101Rest(plans){const sizes={'magere kwark':[1000,'g'],'roomkaas light':[200,'g'],'ham':[200,'g'],'glutenvrij brood':[16,'sneetjes']};const totals={};for(const p of plans)for(const i of p.ingredients||[]){const k=String(i.ingredient).toLowerCase().trim(),spec=sizes[k];if(!spec||!String(i.unit).toLowerCase().startsWith(spec[1]==='g'?'g':'sneetje'))continue;const q=parseQtyNumber(i.qty);if(q>0)totals[k]=(totals[k]||0)+q;}return `<details class="hc96-section"><summary>Restjescontrole (indicatie)</summary><small>Voorbeeldverpakkingen; zonder voorraadcorrectie. Controleer je eigen verpakking.</small>${Object.entries(totals).map(([k,q])=>{const [size,u]=sizes[k],rest=Math.ceil(q/size)*size-q;return `<div>${esc(k)}: ${Math.round(q)} ${u} nodig · ${Math.round(rest)} ${u} over</div>`}).join('')||'<small>Geen bekende verpakkingen.</small>'}</details>`}
+function hc1473RememberMeals(){try{sessionStorage.setItem("hc1473-meals-view",JSON.stringify({view:recipeModuleView,week:selectedMenuWeek,meal:weekMealView,mode:hc100Mode,back:hc100Back}))}catch(_){}}
 function renderWeekMenu(){
+  hc1473RememberMeals();
   const y=window.scrollY, openEmpty=new Set([...document.querySelectorAll('.hc104-empty[open]')].map(e=>e.closest('[data-plan-card]')?.dataset.planCard));
   try { renderWeekMenuContent(); } finally {
     document.querySelectorAll('.hc104-empty').forEach(e=>{if(openEmpty.has(e.closest('[data-plan-card]')?.dataset.planCard))e.open=true});
@@ -1280,6 +1284,7 @@ let hc131FirstMenu=true;
 function showRecipeModule(view,fromHistory=false){
   const safe=view==='recipes'?'recipes':'weekmenu',recipes=safe==='recipes',changed=recipeModuleView!==safe;
   recipeModuleView=safe;
+  hc1473RememberMeals();
   document.querySelector('.recipes')?.classList.remove('recipe-detail-open');
   detail?.classList.add('hidden');
   weekMenuPanel?.classList.toggle('hidden',recipes);
@@ -1316,8 +1321,10 @@ let hc105SkipRender=false;
 window.addEventListener('huize-chaos-recipe-weeks-changed',()=>{if(!hc105SkipRender)renderWeekMenu();if(recipeModuleView==='recipes')renderSmartRecipePicker()});
 window.addEventListener('huize-chaos-products-changed',()=>{stockProductsRawCache=null;stockFitCache.clear();stockIngredientMatchCache.clear();if(recipeModuleView==='recipes'&&smartRecipeMode==='stock')renderSmartRecipePicker()});
 window.addEventListener('storage',e=>{if(e.key===RECIPE_WEEK_KEY)renderWeekMenu();if(e.key===STOCK_KEY){stockProductsRawCache=null;stockFitCache.clear();stockIngredientMatchCache.clear();if(recipeModuleView==='recipes'&&smartRecipeMode==='stock')renderSmartRecipePicker()}});
-showRecipeModule(stockIngredientQuery?'recipes':'weekmenu',true);
-history.replaceState({...history.state,hcRecipeScreen:'module',hcRecipeModule:stockIngredientQuery?'recipes':'weekmenu',hcRecipeKind:'',hcRecipeId:''},'',location.href);
+if(hc1473RecipeResume){if(['','info','dinner','personal','lunch','snacks','prep'].includes(hc1473RecipeState.meal))weekMealView=hc1473RecipeState.meal;if(['plan','prep'].includes(hc1473RecipeState.mode))hc100Mode=hc1473RecipeState.mode;if(['personal','lunch','snacks'].includes(hc1473RecipeState.back))hc100Back=hc1473RecipeState.back;}
+const hc1473InitialMeals=stockIngredientQuery?'recipes':hc1473RecipeResume&&hc1473RecipeState.view==='recipes'?'recipes':'weekmenu';
+showRecipeModule(hc1473InitialMeals,true);
+history.replaceState({...history.state,hcRecipeScreen:'module',hcRecipeModule:hc1473InitialMeals,hcRecipeKind:'',hcRecipeId:''},'',location.href);
 recipeHistoryReady=true;
 window.addEventListener('popstate',event=>{
   const state=event.state||{};

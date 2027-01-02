@@ -11,15 +11,20 @@ function hcWeekCheckState(){
   try{return {key,checked:JSON.parse(localStorage.getItem(key)||'{}')}}catch(_){return {key,checked:{}}}
 }
 let hcWeekBuyWeek=hcWeekCheckKey();
-let hcWeekOpen=false;
+const hc1473WeekKey='hc1473-week-check-session';
+let hc1473WeekDraft={};
+try{hc1473WeekDraft=JSON.parse(sessionStorage.getItem(hc1473WeekKey)||'{}')||{}}catch(_){}
+const hc1473SameWeek=hc1473WeekDraft.week===hcWeekBuyWeek;
+let hcWeekOpen=hc1473SameWeek&&hc1473ShoppingParams.has('hcresume')&&Boolean(hc1473WeekDraft.open);
 function hcWeekLayout(){document.body.classList.toggle('hc146-week-open',hcWeekOpen&&page==='list');}
-const hcWeekBuySelection=new Set();
-function hcEnsureWeekBuy(){const week=hcWeekCheckKey();if(week!==hcWeekBuyWeek){hcWeekBuyWeek=week;hcWeekBuySelection.clear()}}
-window.hcToggleWeekBuy=function(id,checked){hcEnsureWeekBuy();const key=String(id);if(checked)hcWeekBuySelection.add(key);else hcWeekBuySelection.delete(key);const b=document.getElementById("hcAddSelectedBuy");if(b){b.disabled=!hcWeekBuySelection.size;b.textContent=hcWeekBuySelection.size+" producten toevoegen"}};
+const hcWeekBuySelection=new Set(hc1473SameWeek&&Array.isArray(hc1473WeekDraft.ids)?hc1473WeekDraft.ids.map(String):[]);
+function hc1473SaveWeekDraft(){try{sessionStorage.setItem(hc1473WeekKey,JSON.stringify({week:hcWeekBuyWeek,open:hcWeekOpen,ids:[...hcWeekBuySelection]}))}catch(_){}}
+function hcEnsureWeekBuy(){const week=hcWeekCheckKey();if(week!==hcWeekBuyWeek){hcWeekBuyWeek=week;hcWeekBuySelection.clear();hc1473SaveWeekDraft()}}
+window.hcToggleWeekBuy=function(id,checked){hcEnsureWeekBuy();const key=String(id);if(checked)hcWeekBuySelection.add(key);else hcWeekBuySelection.delete(key);hc1473SaveWeekDraft();const b=document.getElementById("hcAddSelectedBuy");if(b){b.disabled=!hcWeekBuySelection.size;b.textContent=hcWeekBuySelection.size+" producten toevoegen"}};
 window.hcAddWeekSelected=function(){
  hcEnsureWeekBuy();let added=0;
  products.filter(p=>isWeeklyStock(p)&&hcWeekBuySelection.has(String(p.id))).forEach(p=>{if(!p.shopping){p.shopping=true;p.done=false;added++;}});
- hcWeekBuySelection.clear();hcWeekOpen=false;hcWeekLayout();if(added)save();render();window.scrollTo(0,0);
+ hcWeekBuySelection.clear();hcWeekOpen=false;hc1473SaveWeekDraft();hcWeekLayout();if(added)save();render();window.scrollTo(0,0);
 };
 function renderHcWeekCheck(){
  hcEnsureWeekBuy();const host=document.getElementById('hcWeeklyCheck');if(!host)return;host.hidden=false;
@@ -29,7 +34,7 @@ function renderHcWeekCheck(){
  const groupsByLocation=new Map();
  for(const p of rows){if(p.shopping)continue;const location=stockLocationName(p);if(!groupsByLocation.has(location))groupsByLocation.set(location,[]);groupsByLocation.get(location).push(p);}
  const groupedRows=[...groupsByLocation.entries()].sort((a,b)=>compareStockLocationNames(a[0],b[0])).map(([location,items])=>`<section class="hc147-week-location"><h3 class="hc147-week-location-title">${esc(location)}</h3>${items.map(p=>`<label class="hc147-week-row"><input type="checkbox" data-hc-week-buy="${esc(String(p.id))}" ${hcWeekBuySelection.has(String(p.id))?'checked':''} onchange="hcToggleWeekBuy(this.dataset.hcWeekBuy,this.checked)"><span>${esc(p.name)}</span></label>`).join('')}</section>`).join('');
- const expanded=hcWeekOpen;hcWeekLayout();
+ const expanded=hcWeekOpen;hc1473SaveWeekDraft();hcWeekLayout();
  host.innerHTML=`<div class="hc147-week-head"><strong>Weekboodschappen controleren</strong><button type="button" class="hc117-check" onclick="hcToggleWeekPanel()">${expanded?'Terug':'Controleren'}</button></div>`+(expanded?`<div class="hc146-week-rows">${groupedRows||'<p>Geen producten om aan te vullen.</p>'}</div><button class="hc146-week-add" type="button" id="hcAddSelectedBuy" onclick="hcAddWeekSelected()" ${hcWeekBuySelection.size?'':'disabled'}>${hcWeekBuySelection.size} producten toevoegen</button>`:'');
 }
 window.hcToggleWeekPanel=()=>{hcWeekOpen=!hcWeekOpen;renderHcWeekCheck();window.scrollTo(0,0)};
