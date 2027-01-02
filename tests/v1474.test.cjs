@@ -15,7 +15,7 @@ test('Compact row contains four native buttons, safely escaped product name, no 
  assert.doesNotMatch(row,/Kast 1\.1|Aantal bij inventarisatie|Kopen|<input|stock-swipe|stock-actions/);
  assert.match(ctx.stockItemHtml({...product,status:'Niet in huis'}),/aria-checked="false".*✕/);
 });
-test('Status toggle saves stock and check date without implicitly adding groceries',()=>{
+test('Status toggle saves stock and check date; grocery reconciliation is delegated to save',()=>{
  const products=[{id:22,name:'Pasta',status:'In huis',shopping:false,done:false}];let saves=0,renders=0;
  const ctx=vm.createContext({products,Date,save:()=>saves++,render:()=>renders++});
  ctx.window=ctx;
@@ -30,6 +30,6 @@ test('Controls fit narrow screens independently of legacy CSS; moved actions rem
  assert.match(css,/\.hc1475-stock-row \.hc1475-stock-action\s*\{[^}]*width:32px;height:32px/);
  assert.match(stock,/button\[data-stock-edit\]/);assert.match(stock,/editProduct\(button.dataset.stockEdit\)/);
  for(const id of ['hc1474StockDetails','stockDetailBuy','stockConfirmDetail','stockRemoveDetail','memo','stockLocation','stockRole'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(app,/if\(Boolean\(edited.shopping\)!==shopping\)\{edited.shopping=shopping;edited.done=false;\}/);
+ assert.match(app,/hc1476Needs\(product,temporary\|\|\$\(\x27#stockDetailBuy\x27\).checked\)/);
  assert.match(app,/removeFromStock\(id\)/);
 });

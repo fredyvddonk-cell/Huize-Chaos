@@ -152,6 +152,8 @@ function inventoryProductData(product){
   delete copy.cloudAddedBy;
   delete copy.cloudAddedByName;
   delete copy.shopping;
+  delete copy.shoppingManual;
+  delete copy.shoppingAutoStock;
   delete copy.done;
   delete copy.shoppingUpdatedAt;
   return copy;
@@ -269,7 +271,7 @@ function mergeInventoryFromCloud(remoteProducts,remoteDeleted={}){
   // oudere lokale kopie niet meer een recentere voorraadstatus terugzetten.
   const merged=remoteProducts.map(remote=>{
     const current=localById.get(String(remote.id));
-    if(!current) return { ...remote, shopping:false, done:false };
+    if(!current) return { ...remote, shopping:false, shoppingManual:false, shoppingAutoStock:false, done:false };
     const localChanged=Number(current.inventoryUpdatedAt)||0;
     const remoteChanged=Number(remote.inventoryUpdatedAt)||0;
     const inventory = localChanged > remoteChanged ? current : remote;
@@ -278,6 +280,9 @@ function mergeInventoryFromCloud(remoteProducts,remoteDeleted={}){
       ...current,
       ...inventory,
       shopping:Boolean(current.shopping),
+      shoppingManual:Boolean(current.shoppingManual ?? current.shopping),
+      shoppingAutoStock:Boolean(current.shoppingAutoStock),
+      shoppingUpdatedAt:current.shoppingUpdatedAt,
       done:Boolean(current.done),
       cloudId:current.cloudId,
       cloudSource:current.cloudSource,
@@ -396,6 +401,8 @@ function cloudData(product) {
     category: String(product.category || ''),
     memo: String(product.memo || ''),
     done: Boolean(product.done),
+    shoppingManual: Boolean(product.shoppingManual ?? product.shopping),
+    shoppingAutoStock: Boolean(product.shoppingAutoStock),
     temporary: Boolean(product.temporary),
     source: product.cloudSource || (product.status === 'In huis' ? 'family' : 'stock'),
     addedBy: product.cloudAddedBy || user.uid,
@@ -408,7 +415,7 @@ function cloudChanged(current, next) {
   return Object.keys(next).some(key => current?.[key] !== next[key]);
 }
 
-const syncedFields = ['localId', 'name', 'quantity', 'unit', 'store', 'category', 'memo', 'done', 'temporary', 'source', 'addedBy', 'addedByName', 'clientUpdatedAt'];
+const syncedFields = ['localId', 'name', 'quantity', 'unit', 'store', 'category', 'memo', 'done', 'shoppingManual', 'shoppingAutoStock', 'temporary', 'source', 'addedBy', 'addedByName', 'clientUpdatedAt'];
 
 function sameRemoteItems(current, next) {
   if (current.size !== next.size) return false;
@@ -445,7 +452,10 @@ function applySnapshot(snapshot) {
     // Gezinsleden gebruiken op ieder toestel andere lokale nummers; koppelen daarop
     // kan hun boodschap onbedoeld laten verdwijnen in een bestaand product.
     if (!product && data.localId && data.source === 'stock') {
-      product = products.find(x => String(x.id) === String(data.localId) && x.shopping);
+      product = products.find(x => String(x.id) === String(data.localId));
+    }
+    if (!product && !data.temporary) {
+      product=products.find(x=>!x.temporary&&!x.cloudId&&inventoryNameKey(x.name)===inventoryNameKey(data.name));
     }
     if (!product) {
       product = { id: Date.now() + counter++, status: 'Niet in huis', shopping: true, buyDirectWhenOut: false, temporary: Boolean(data.temporary), stockRole: data.temporary ? 'hidden' : 'meal', weeklyStock:false };
@@ -468,22 +478,39 @@ function applySnapshot(snapshot) {
         category: data.category || '',
         memo: data.memo || '',
         done: Boolean(data.done),
+        shoppingManual: Boolean(data.shoppingManual ?? true),
+        shoppingAutoStock: Boolean(data.shoppingAutoStock),
+        shopping: true,
         temporary: Boolean(data.temporary),
         shoppingUpdatedAt: remoteShoppingChanged
-      }),
-      shopping: true
+      })
     });
     if(keepLocalShopping) syncPending=true;
+    // Gezinsleden mogen bestaande voorraadboodschappen afvinken; de eigenaar
+    // verwerkt daarna de voorraadstatus en verwijdert uitsluitend de auto-behoefte.
+    if(!keepLocalShopping&&role==='owner'&&data.done&&product.shoppingAutoStock&&!product.temporary){
+      product.status='In huis';
+      product.shoppingAutoStock=false;
+      product.shopping=Boolean(product.shoppingManual);
+      product.done=Boolean(product.shoppingManual);
+      product.shoppingUpdatedAt=Date.now();
+      product.inventoryUpdatedAt=Date.now();
+      product.cloudPending=true;
+      syncPending=true;
+      scheduleInventorySync();
+    }
   });
 
   products = products.filter(product => {
     if (!product.cloudId || nextRemote.has(product.cloudId)) return true;
-    if (product.cloudPending) return true;
-    if (product.cloudSource === 'stock') {
+    if (product.cloudPending && product.shopping) return true;
+    if (!product.temporary) {
       product.shopping = false;
+      product.shoppingManual = false;
+      product.shoppingAutoStock = false;
       product.done = false;
-      product.status = 'In huis';
       delete product.cloudId;
+      product.cloudPending=false;
       return true;
     }
     return false;
@@ -549,7 +576,7 @@ async function syncNow() {
   for (const product of products.filter(x => x.shopping)) {
     if (!product.cloudId) {
       product.cloudId = crypto.randomUUID();
-      product.cloudSource = product.temporary ? 'family' : 'stock';
+      product.cloudSource = product.temporary || role==='member' ? 'family' : 'stock';
       product.cloudAddedBy = user.uid;
       product.cloudAddedByName = user.displayName || 'Gezinslid';
       product.cloudPending = true;
@@ -559,6 +586,15 @@ async function syncNow() {
     activeIds.add(product.cloudId);
     const nextData = cloudData(product);
     if (product.cloudPending || !remoteItems.has(product.cloudId) || cloudChanged(remoteItems.get(product.cloudId), nextData)) {
+      if(role==='member'&&remoteItems.has(product.cloudId)){
+        // Bestaande rechten: leden mogen uitsluitend afvinken.
+        const current=remoteItems.get(product.cloudId);
+        await setDoc(doc(itemsRef,product.cloudId),{done:nextData.done,updatedAt:serverTimestamp()},{merge:true});
+        product.shoppingUpdatedAt=Number(current.clientUpdatedAt)||0;
+        product.cloudPending=false;
+        remoteItems.set(product.cloudId,{...current,done:nextData.done});
+        continue;
+      }
       await setDoc(doc(itemsRef, product.cloudId), { ...nextData, updatedAt: serverTimestamp() }, { merge: true });
       product.cloudPending = false;
       remoteItems.set(product.cloudId, nextData);
@@ -568,6 +604,9 @@ async function syncNow() {
   for (const [cloudId, data] of remoteItems) {
     if (!activeIds.has(cloudId) && (role === 'owner' || data.addedBy === user.uid)) {
       await deleteDoc(doc(itemsRef, cloudId));
+      const cleared=products.find(p=>p.cloudId===cloudId&&!p.shopping);
+      if(cleared){cleared.cloudPending=false;delete cleared.cloudId;}
+      remoteItems.delete(cloudId);
     }
   }
   localStorage.setItem('household-products-v2', JSON.stringify(products));

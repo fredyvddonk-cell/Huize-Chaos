@@ -7,8 +7,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=1.4.202.147.5">
-  <link rel="stylesheet" href="../hc-theme.css?v=1.4.202.147.5">
+  <link rel="stylesheet" href="style.css?v=1.4.202.147.6">
+  <link rel="stylesheet" href="../hc-theme.css?v=1.4.202.147.6">
 </head>
 <body>
   <main class="app">
@@ -19,7 +19,7 @@
         <img class="hc-wordmark-image" src="assets/huize-chaos-wordmark-v1111.png" alt="Huize Chaos">
       </a>
       <span id="title" class="sr-only">Boodschappen</span>
-      <div class="top-actions"><span id="syncStatus" class="sync-status" title="Synchronisatiestatus" hidden></span><span class="version">V1.4.202.147.5</span></div>
+      <div class="top-actions"><span id="syncStatus" class="sync-status" title="Synchronisatiestatus" hidden></span><span class="version">V1.4.202.147.6</span></div>
     </div>
     <section class="module-heading hc-page-heading shopping-module-heading"><h1>Voorraad &amp; Boodschappen</h1></section>
 
@@ -172,46 +172,21 @@
         </div>
       </div>
 
-      <div id="packageSizeRow" class="field-row" hidden>
-        <div class="field">
-          <label for="packageSize">Inhoud per verpakking</label>
-          <input id="packageSize" inputmode="decimal" placeholder="Bijv. 500">
-        </div>
-        <div class="field">
-          <label for="packageUnit">Eenheid inhoud</label>
-          <select id="packageUnit">
-            <option value="">Kies eenheid</option>
-            <option value="g">g</option>
-            <option value="kg">kg</option>
-            <option value="ml">ml</option>
-            <option value="l">l</option>
-            <option value="stuks">stuks</option>
-          </select>
-        </div>
-      </div>
-      <div id="packageSizeHelp" class="stock-classification-help" hidden>Bij verpakkingen kan Huize Chaos zo uitrekenen hoeveel je totaal in huis hebt. Bijvoorbeeld 3 pakken van 500 g.</div>
-
-      <div class="field">
-        <label for="store">Winkel</label>
-        <select id="store"></select>
-      </div>
-
       <div class="field" id="stockStatusField">
         <label for="stockStatus">Aanwezigheid</label>
         <select id="stockStatus">
           <option value="In huis">In huis</option>
           <option value="Niet in huis">Niet in huis</option>
         </select>
-        <small class="field-help">Dit staat los van ‘Kopen’. Je kunt iets niet in huis hebben zonder het meteen op de boodschappenlijst te zetten.</small>
       </div>
 
       <div class="field">
-        <label for="stockRole">Voorraadsoort</label>
+        <label for="stockRole">Productsoort</label>
         <select id="stockRole">
           <option value="standard">Standaardvoorraad</option>
           <option value="meal">Maaltijdvoorraad</option>
+          <option value="temporary">Eenmalige boodschap</option>
         </select>
-        <small class="field-help">Maaltijdvoorraad wordt automatisch gebruikt bij receptcontrole. Kies Standaardvoorraad alleen voor producten die je wekelijks wilt controleren.</small>
       </div>
 
       <div class="field-row stock-classification-row">
@@ -229,7 +204,6 @@
           </select>
         </div>
       </div>
-      <div class="stock-classification-help">Kies de vaste plek. De oude checkmomenten worden niet meer gebruikt.</div>
 
       <div class="field">
         <label for="category">Categorie</label>
@@ -240,21 +214,37 @@
         <div id="categorySuggestions" class="category-suggestions" role="listbox" hidden></div>
       </div>
 
-      <label id="fixedProductOption" class="direct-buy-option" for="fixedProduct">
-        <input type="checkbox" id="fixedProduct">
-        <span><strong>Ook bewaren als vast product</strong><small>Het product komt dan ook in Voorraad en Beheer. Zonder vinkje blijft het een eenmalige boodschap.</small></span>
-      </label>
-
-
       <input type="checkbox" id="buyDirectWhenOut" hidden>
-
+      <details id="hc1476ProductExtra" class="hc1476-product-extra">
+        <summary>Aanvullende gegevens</summary>
+      <div id="packageSizeRow" class="field-row" hidden>
+        <div class="field">
+          <label for="packageSize">Inhoud per verpakking</label>
+          <input id="packageSize" inputmode="decimal" placeholder="Bijv. 500">
+        </div>
+        <div class="field">
+          <label for="packageUnit">Eenheid inhoud</label>
+          <select id="packageUnit">
+            <option value="">Kies eenheid</option>
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+            <option value="ml">ml</option>
+            <option value="l">l</option>
+            <option value="stuks">stuks</option>
+          </select>
+        </div>
+      </div>
       <div class="field">
-        <label for="memo">Memo</label>
-        <textarea id="memo" rows="2" placeholder="Bijv. halfvol, aanbieding, voor recept..."></textarea>
+        <label for="store">Winkel</label>
+        <select id="store"></select>
       </div>
 
+        <div class="field">
+          <label for="memo">Memo</label>
+          <textarea id="memo" rows="2"></textarea>
+        </div>
+        <label id="hc1476ManualRow" class="direct-buy-option" for="stockDetailBuy"><input type="checkbox" id="stockDetailBuy"><span>Handmatig op boodschappenlijst</span></label>
       <div id="hc1474StockDetails" hidden>
-        <label class="direct-buy-option" for="stockDetailBuy"><input type="checkbox" id="stockDetailBuy"><span><strong>Op boodschappenlijst</strong></span></label>
         <div class="hc1474-stock-detail-actions">
           <button type="button" class="btn secondary" id="stockConfirmDetail">Gecontroleerd markeren</button>
           <button type="button" class="btn secondary" id="stockRemoveDetail">Uit Voorraad halen</button>
@@ -265,8 +255,9 @@
         <button type="button" id="stockRecipeSuggestions" class="stock-recipe-suggestion-link">Wat kan ik hiermee maken? <span aria-hidden="true">›</span></button>
       </div>
 
+        <button type="button" id="deleteFromProduct" class="btn danger-button product-delete-button" hidden>Product definitief verwijderen</button>
+      </details>
       <div class="modal-actions">
-        <button type="button" id="deleteFromProduct" class="btn danger-button product-delete-button" hidden>Verwijderen</button>
         <button type="button" id="cancel" class="btn secondary">Annuleren</button>
         <button class="btn primary">Opslaan</button>
       </div>
@@ -385,14 +376,14 @@
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="../hc-food101.js?v=1.4.202.147.5"></script>
-<script src="js/app.js?v=1.4.202.147.5"></script>
-<script src="js/shopping.js?v=1.4.202.147.5"></script>
-  <script src="js/stock.js?v=1.4.202.147.5"></script>
-  <script src="js/hutsel.js?v=1.4.202.147.5"></script>
-  <script src="js/picnic-paste.js?v=1.4.202.147.5"></script>
-  <script src="js/insight.js?v=1.4.202.147.5"></script>
-  <script type="module" src="js/firebase.js?v=1.4.202.147.5"></script>
+  <script src="../hc-food101.js?v=1.4.202.147.6"></script>
+<script src="js/app.js?v=1.4.202.147.6"></script>
+<script src="js/shopping.js?v=1.4.202.147.6"></script>
+  <script src="js/stock.js?v=1.4.202.147.6"></script>
+  <script src="js/hutsel.js?v=1.4.202.147.6"></script>
+  <script src="js/picnic-paste.js?v=1.4.202.147.6"></script>
+  <script src="js/insight.js?v=1.4.202.147.6"></script>
+  <script type="module" src="js/firebase.js?v=1.4.202.147.6"></script>
 
-<script src="../hc-module-nav.js?v=1.4.202.147.5"></script><script src="../hc-sync-indicator.js?v=1.4.202.147.5"></script></body>
+<script src="../hc-module-nav.js?v=1.4.202.147.6"></script><script src="../hc-sync-indicator.js?v=1.4.202.147.6"></script></body>
 </html>

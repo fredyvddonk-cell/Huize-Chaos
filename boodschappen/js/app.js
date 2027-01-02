@@ -67,6 +67,32 @@ window.hcSetWeeklyStock=function(id,checked){
  if(checked){p.stockExcluded=false;p.temporary=false;}
  save();
 };
+// Boodschappenbehoeften zijn onafhankelijk van elkaar. Oude lijstregels
+// hebben geen herkomst; behandel ze voorzichtig als handmatig.
+function hc1476Needs(p, manual, auto) {
+  const before=Boolean(p.shopping);
+  p.shoppingManual=manual===undefined?(p.shoppingManual===undefined?before:Boolean(p.shoppingManual)):Boolean(manual);
+  p.shoppingAutoStock=auto===undefined?Boolean(p.shoppingAutoStock):Boolean(auto);
+  p.shopping=p.shoppingManual||p.shoppingAutoStock;
+  if(before!==p.shopping)p.done=false;
+  return p;
+}
+function hc1476StockNeed(p){
+  return hc1476Needs(p,undefined,isWeeklyStock(p)&&p.status==='Niet in huis');
+}
+function hc1476Type(p){
+  if(p.temporary)return 'temporary';
+  return (typeof p.weeklyStock==='boolean'?p.weeklyStock:isWeeklyStock({...p,stockExcluded:false}))?'standard':'meal';
+}
+function hc1476ReconcileProducts(items,previous){
+  const byId=new Map(previous.map(p=>[String(p.id),p]));
+  items.forEach(p=>{
+    const before=byId.get(String(p.id));
+    if(p.shoppingManual===undefined&&p.shoppingAutoStock===undefined)hc1476Needs(p);
+    else if(Boolean(p.shopping)!==Boolean(p.shoppingManual||p.shoppingAutoStock))hc1476Needs(p,Boolean(p.shopping),false);
+    if(!before||['status','weeklyStock','stockRole','temporary','stockExcluded','stockCheckedAt'].some(k=>before[k]!==p[k]))hc1476StockNeed(p);
+  });
+}
 function migrateProduct(x) {
   const product = {...x};
 
@@ -94,6 +120,7 @@ function migrateProduct(x) {
   if (!['In huis','Niet in huis'].includes(product.status)) product.status = 'In huis';
   product.shopping = Boolean(product.shopping || oldStatus === 'Op' || oldStatus === 'Kopen');
   product.done = Boolean(product.done);
+  hc1476Needs(product);
   product.buyDirectWhenOut = Boolean(product.buyDirectWhenOut);
   product.temporary = Boolean(product.temporary);
   product.stockExcluded = Boolean(product.stockExcluded);
@@ -104,6 +131,7 @@ function migrateProduct(x) {
   if (!['standard','meal','hidden'].includes(product.stockRole)) {
     product.stockRole = defaultStockRole(product);
   }
+  if(typeof product.weeklyStock!=='boolean')product.weeklyStock=isWeeklyStock({...product,stockExcluded:false});
   if (!['week','month','work','rare'].includes(product.checkCycle)) {
     product.checkCycle = product.category === 'Kruiden' || product.category === 'Bakproducten' ? 'rare' : (product.category === 'Bewaarproducten (voorraad)' ? 'month' : 'week');
   }
@@ -146,6 +174,8 @@ function dedupeProductsByName(items) {
       ...older,
       ...newer,
       shopping: Boolean(current.shopping || product.shopping),
+      shoppingManual: Boolean(current.shoppingManual || product.shoppingManual),
+      shoppingAutoStock: Boolean(current.shoppingAutoStock || product.shoppingAutoStock),
       done: Boolean((newer.shopping ? newer.done : false)),
       temporary: Boolean(current.temporary && product.temporary),
       inventoryUpdatedAt: Math.max(Number(current.inventoryUpdatedAt)||0, Number(product.inventoryUpdatedAt)||0),
@@ -163,7 +193,7 @@ localStorage.setItem('household-products-v2', JSON.stringify(products));
 function findExistingProductByName(name, excludeId = 0) {
   const key = normalizedProductName(name);
   if (!key) return null;
-  return products.find(product => Number(product.id) !== Number(excludeId || 0) && normalizedProductName(product.name) === key) || null;
+  return products.find(product => String(product.id) !== String(excludeId || 0) && normalizedProductName(product.name) === key) || null;
 }
 window.findExistingHuizeChaosProductByName = name => findExistingProductByName(name);
 
@@ -206,7 +236,7 @@ let pendingProductDelete = null;
 
 function inventoryComparable(product = {}) {
   const copy = { ...product };
-  ['shopping','done','cloudPending','cloudId','cloudSource','cloudAddedBy','cloudAddedByName','inventoryUpdatedAt','shoppingUpdatedAt'].forEach(key => delete copy[key]);
+  ['shopping','shoppingManual','shoppingAutoStock','done','cloudPending','cloudId','cloudSource','cloudAddedBy','cloudAddedByName','inventoryUpdatedAt','shoppingUpdatedAt'].forEach(key => delete copy[key]);
   return JSON.stringify(copy);
 }
 
@@ -228,7 +258,7 @@ function shoppingComparable(product = {}) {
   return JSON.stringify({
     name:String(product.name||''), quantity:String(product.quantity||''), unit:String(product.unit||''),
     store:String(product.store||''), category:String(product.category||''), memo:String(product.memo||''),
-    shopping:Boolean(product.shopping), done:Boolean(product.done), temporary:Boolean(product.temporary)
+    shopping:Boolean(product.shopping), shoppingManual:Boolean(product.shoppingManual), shoppingAutoStock:Boolean(product.shoppingAutoStock), done:Boolean(product.done), temporary:Boolean(product.temporary)
   });
 }
 
@@ -241,11 +271,14 @@ function stampChangedShoppingProducts() {
     const before = previousById.get(String(product.id));
     if (!before || shoppingComparable(before) !== shoppingComparable(product)) {
       product.shoppingUpdatedAt = Math.max(now, Number(product.shoppingUpdatedAt) || 0);
+      if(product.cloudId)product.cloudPending=true;
     }
   });
 }
 
 function save() {
+  let previous=[];try{previous=JSON.parse(localStorage.getItem('household-products-v2')||'[]')||[]}catch(_){}
+  hc1476ReconcileProducts(products,previous);
   stampChangedInventoryProducts();
   stampChangedShoppingProducts();
   localStorage.setItem('household-products-v2', JSON.stringify(products));
@@ -413,36 +446,38 @@ function openModal(x = null, prefillName = '') {
   $('#editId').value = x?.id || '';
   $('#productName').value = x?.name || prefillName || '';
   $('#quantity').value = x?.quantity || '';
+  if(x?.unit&&!Array.from($('#unit').options).some(o=>o.value===x.unit))$('#unit').add(new Option(x.unit,x.unit));
   $('#unit').value = x?.unit || '';
   $('#packageSize').value = x?.packageSize || '';
+  if(x?.packageUnit&&!Array.from($('#packageUnit').options).some(o=>o.value===x.packageUnit))$('#packageUnit').add(new Option(x.packageUnit,x.packageUnit));
   $('#packageUnit').value = x?.packageUnit || '';
+  if(x?.store&&!Array.from($('#store').options).some(o=>o.value===x.store))$('#store').add(new Option(x.store,x.store));
   $('#store').value = x?.store || '';
   $('#category').value = x?.category || '';
   $('#memo').value = x?.memo || '';
   $('#stockLocation').value = x?.stockLocation || '';
   $('#checkCycle').value = x?.checkCycle || (x?.category === 'Kruiden' || x?.category === 'Bakproducten' ? 'rare' : (x?.category === 'Bewaarproducten (voorraad)' ? 'month' : 'week'));
-  $('#stockRole').value = x && isWeeklyStock(x) ? 'standard' : 'meal';
-  $('#stockStatus').value = x?.status === 'Niet in huis' ? 'Niet in huis' : 'In huis';
+  $('#stockRole').value = x ? hc1476Type(x) : page==='list'?'temporary':'meal';
+  $('#stockRole').querySelector('[value="temporary"]').disabled=Boolean(x&&!x.temporary);
+  $('#stockStatus').value = x?.status || (page==='list'?'Niet in huis':'In huis');
   updatePackageSizeFields();
   $('#buyDirectWhenOut').checked = Boolean(x?.buyDirectWhenOut);
-  const fixedProductOption = $('#fixedProductOption');
-  const showFixedProductChoice = page === 'list';
-  fixedProductOption.hidden = !showFixedProductChoice;
-  $('#fixedProduct').checked = showFixedProductChoice ? Boolean(x && !x.temporary) : true;
+  $('#hc1476ProductExtra').open=false;
+  $('#stockDetailBuy').checked = Boolean(x?.shoppingManual ?? x?.shopping);
   const deleteFromProduct = $('#deleteFromProduct');
-  deleteFromProduct.hidden = !(x && page === 'stock');
+  deleteFromProduct.hidden = !(x && !x.temporary);
   deleteFromProduct.dataset.productId = x?.id || '';
   const stockDetails = $('#hc1474StockDetails');
-  const showStockDetails = Boolean(x && page === 'stock');
+  const showStockDetails = Boolean(x && !x.temporary && !x.stockExcluded && x.stockRole!=='hidden');
   stockDetails.hidden = !showStockDetails;
-  $('#stockDetailBuy').checked = Boolean(x?.shopping);
+  hc1476UpdateFormType();
   const checkDetail=$('#stockConfirmDetail');
   checkDetail.dataset.stockCheck=showStockDetails?String(x.id):'';
   checkDetail.textContent=showStockDetails&&stockCheckTime(x)?'Gecontroleerd op '+stockCheckLabel(x):'Gecontroleerd markeren';
   $('#stockRemoveDetail').dataset.productId=showStockDetails?String(x.id):'';
   const stockRecipeWrap = $('#stockRecipeSuggestionWrap');
   const stockRecipeSuggestions = $('#stockRecipeSuggestions');
-  const showRecipeSuggestions = Boolean(x && page === 'stock' && String(x.name||'').trim());
+  const showRecipeSuggestions = Boolean(x && !x.temporary && String(x.name||'').trim());
   if (stockRecipeWrap) stockRecipeWrap.hidden = !showRecipeSuggestions;
   if (stockRecipeSuggestions) {
     stockRecipeSuggestions.onclick = showRecipeSuggestions ? (() => {
@@ -1069,10 +1104,51 @@ function updatePackageSizeFields() {
   const row = $('#packageSizeRow'), help = $('#packageSizeHelp');
   if (row) row.hidden = !show;
   if (help) help.hidden = !show;
-  if (!show) {
-    if ($('#packageSize')) $('#packageSize').value = '';
-    if ($('#packageUnit')) $('#packageUnit').value = '';
+
+}
+
+function hc1476UpdateFormType(){
+  const temporary=$('#stockRole').value==='temporary';
+  $('#stockStatusField').hidden=temporary;
+  $('#hc1476ManualRow').hidden=temporary;
+}
+function hc1476SubmitProduct(event){
+  event.preventDefault();
+  const id=$('#editId').value;
+  const name=$('#productName').value.trim();
+  if(!name)return;
+  const edited=id?products.find(p=>String(p.id)===String(id)):null;
+  if(id&&!edited)return;
+  const type=$('#stockRole').value;
+  if(edited&&!edited.temporary&&type==='temporary')return;
+  const temporary=type==='temporary';
+  const data={
+    name,quantity:$('#quantity').value.trim(),unit:$('#unit').value,
+    packageSize:$('#packageSize').value.trim(),packageUnit:$('#packageUnit').value,
+    store:$('#store').value,category:$('#category').value.trim(),stockLocation:$('#stockLocation').value,
+    checkCycle:$('#checkCycle').value,stockRole:temporary?'hidden':type,weeklyStock:type==='standard',
+    status:temporary?(edited?.status||'Niet in huis'):$('#stockStatus').value,
+    memo:$('#memo').value.trim(),buyDirectWhenOut:$('#buyDirectWhenOut').checked,temporary
+  };
+  const duplicate=findExistingProductByName(name,id);
+  if(duplicate){
+    if(!edited&&page==='list'&&temporary){
+      hc1476Needs(duplicate,true);
+      duplicate.done=false;
+      for(const field of ['quantity','unit','packageSize','packageUnit','store','memo'])if(data[field])duplicate[field]=data[field];
+      save();closeModal();render();
+    }else alert(duplicate.name+' bestaat al. Open het bestaande product om het te wijzigen.');
+    return;
   }
+  const product=edited||{id:Date.now(),shopping:false,done:false};
+  const promote=Boolean(edited?.temporary&&!temporary);
+  if(edited&&!edited.temporary&&edited.stockRole==='hidden'&&type==='meal')data.stockRole='hidden';
+  Object.assign(product,data);
+  if(promote)product.stockExcluded=false;
+  hc1476Needs(product,temporary||$('#stockDetailBuy').checked);
+  hc1476StockNeed(product);
+  if(!edited)products.push(product);
+  save();refreshCats();closeModal();render();
 }
 
 function initApp() {
@@ -1086,82 +1162,8 @@ function initApp() {
   $('#unit').addEventListener('change', updatePackageSizeFields);
   updatePackageSizeFields();
 
-  $('#form').onsubmit = event => {
-    event.preventDefault();
-
-    const id = Number($('#editId').value);
-    const name = $('#productName').value.trim();
-    if (!name) return;
-
-    const data = {
-      name,
-      quantity: $('#quantity').value.trim(),
-      unit: $('#unit').value,
-      packageSize: $('#packageSize').value.trim(),
-      packageUnit: $('#packageUnit').value,
-      store: $('#store').value,
-      category: $('#category').value.trim(),
-      stockLocation: $('#stockLocation').value,
-      checkCycle: $('#checkCycle').value,
-      stockRole: $('#stockRole').value,
-      weeklyStock: $('#stockRole').value === 'standard',
-      status: $('#stockStatus').value,
-      memo: $('#memo').value.trim(),
-      buyDirectWhenOut: $('#buyDirectWhenOut').checked,
-      temporary: page === 'list' && !$('#fixedProduct').checked
-    };
-
-    if (id) {
-      const duplicate = findExistingProductByName(name, id);
-      if (duplicate) {
-        alert(`${duplicate.name} staat al in Voorraad.`);
-        return;
-      }
-      const edited = products.find(x => x.id === id);
-      Object.assign(edited, data);
-      // The detail checkbox is independent of presence. Preserve done when unchanged.
-      if(page==='stock' && !$('#hc1474StockDetails').hidden){
-        const shopping=$('#stockDetailBuy').checked;
-        if(Boolean(edited.shopping)!==shopping){edited.shopping=shopping;edited.done=false;}
-      }
-      edited.inventoryUpdatedAt = Date.now();
-      edited.shoppingUpdatedAt = Date.now();
-    } else {
-      const existing = findExistingProductByName(name);
-      if (existing) {
-        if (page === 'list') {
-          existing.shopping = true;
-          existing.done = false;
-          if (data.quantity) existing.quantity = data.quantity;
-          if (data.unit) existing.unit = data.unit;
-          if (data.packageSize) existing.packageSize = data.packageSize;
-          if (data.packageUnit) existing.packageUnit = data.packageUnit;
-          if (data.store) existing.store = data.store;
-          if (data.memo) existing.memo = data.memo;
-          alert(`${existing.name} stond al in Voorraad en is op de boodschappenlijst gezet.`);
-        } else {
-          alert(`${existing.name} staat al in Voorraad.`);
-        }
-        save();
-        closeModal();
-        render();
-        return;
-      }
-      products.push({
-        id: Date.now(),
-        ...data,
-        status: data.status || 'In huis',
-        shopping: page === 'list',
-        done: false,
-        buyDirectWhenOut: data.buyDirectWhenOut
-      });
-    }
-
-    save();
-    refreshCats();
-    closeModal();
-    render();
-  };
+  $('#stockRole').onchange=()=>{if(!$('#editId').value&&page==='list')$('#stockDetailBuy').checked=$('#stockRole').value==='meal';hc1476UpdateFormType();};
+  $('#form').onsubmit = hc1476SubmitProduct;
 
   $('#add').onclick = () => {
     if (page === 'hutsel') { openHutselModal(); return; }

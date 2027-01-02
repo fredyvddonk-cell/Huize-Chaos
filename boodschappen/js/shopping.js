@@ -23,7 +23,7 @@ function hcEnsureWeekBuy(){const week=hcWeekCheckKey();if(week!==hcWeekBuyWeek){
 window.hcToggleWeekBuy=function(id,checked){hcEnsureWeekBuy();const key=String(id);if(checked)hcWeekBuySelection.add(key);else hcWeekBuySelection.delete(key);hc1473SaveWeekDraft();const b=document.getElementById("hcAddSelectedBuy");if(b){b.disabled=!hcWeekBuySelection.size;b.textContent=hcWeekBuySelection.size+" producten toevoegen"}};
 window.hcAddWeekSelected=function(){
  hcEnsureWeekBuy();let added=0;
- products.filter(p=>isWeeklyStock(p)&&hcWeekBuySelection.has(String(p.id))).forEach(p=>{if(!p.shopping){p.shopping=true;p.done=false;added++;}});
+ products.filter(p=>isWeeklyStock(p)&&hcWeekBuySelection.has(String(p.id))).forEach(p=>{if(!p.shopping){p.shopping=true;p.done=false;added++;}if(p.shoppingAutoStock)p.shoppingManual=true;});
  hcWeekBuySelection.clear();hcWeekOpen=false;hc1473SaveWeekDraft();hcWeekLayout();if(added)save();render();window.scrollTo(0,0);
 };
 function renderHcWeekCheck(){
@@ -284,7 +284,7 @@ function renderShopping(allProducts) {
   const sourceRows=[...occasionShoppingRows(),...recipeShoppingRows()];
   // Receptregels hebben voorrang: toon hetzelfde product niet nogmaals als losse boodschap.
   // Bestaande producten blijven bewaard, ook bij een handmatig toegevoegd product.
-  const arr = allProducts.filter(x => x.shopping && !(x.stockRole==='hidden' && sourceRows.some(r => r.sourceType==='recipe' && recipeIngredientMatchesProduct(r.name,x))));
+  const arr = allProducts.filter(x => x.shopping && !((x.stockRole==='hidden'||(x.shoppingAutoStock&&!x.shoppingManual)) && sourceRows.some(r => r.sourceType==='recipe' && !r.done && recipeIngredientMatchesProduct(r.name,x))));
   const done = arr.filter(x => x.done).length + sourceRows.filter(x=>x.done).length;
   const occasionCount=sourceRows.length;
 
@@ -315,8 +315,8 @@ function renderShopping(allProducts) {
   const row = (x, showLocation = false) => {
     const isUrgent = x.status === 'Niet in huis' && x.buyDirectWhenOut;
     return `
-    <div class="item shopping-item ${x.done ? 'done' : ''} ${isUrgent ? 'urgent-item' : ''}" data-product-id="${esc(String(x.id))}" role="button" tabindex="0" onclick="editProduct(${x.id})">
-      <input class="check" type="checkbox" aria-label="${esc(x.name)} in huis" ${x.done ? 'checked' : ''} onclick="event.stopPropagation()" onchange="markBought(${x.id}, this.checked)">
+    <div class="item shopping-item ${x.done ? 'done' : ''} ${isUrgent ? 'urgent-item' : ''}" data-product-id="${esc(String(x.id))}" role="button" tabindex="0" onclick="editProduct(${esc(JSON.stringify(x.id))})">
+      <input class="check" type="checkbox" aria-label="${esc(x.name)} in huis" ${x.done ? 'checked' : ''} onclick="event.stopPropagation()" onchange="markBought(${esc(JSON.stringify(x.id))}, this.checked)">
       <div class="main">
         <div class="name">${esc([quantityText(x), x.name].filter(Boolean).join(' '))}</div>
         ${[showLocation ? x.store : '', showLocation ? x.category : ''].filter(Boolean).length ? `<div class="meta">${[showLocation ? x.store : '', showLocation ? x.category : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
@@ -326,8 +326,8 @@ function renderShopping(allProducts) {
       <details class="shopping-item-menu" onclick="event.stopPropagation()">
         <summary aria-label="Acties voor ${esc(x.name)}" title="Acties">⋮</summary>
         <div class="shopping-item-menu-popover">
-          <button type="button" onclick="editProduct(${x.id})">Wijzigen</button>
-          <button class="delete" type="button" onclick="removeFromShopping(${x.id})">Verwijderen</button>
+          <button type="button" onclick="editProduct(${esc(JSON.stringify(x.id))})">Wijzigen</button>
+          <button class="delete" type="button" onclick="removeFromShopping(${esc(JSON.stringify(x.id))})">Verwijderen</button>
         </div>
       </details>
     </div>`;
@@ -387,10 +387,10 @@ window.setShoppingStoreFilter = encodedStore => {
 };
 
 window.markBought = (id, checked) => {
-  const x = products.find(x => x.id === id);
+  const x = products.find(x => String(x.id) === String(id));
   if (!x) return;
   x.done = Boolean(checked);
-  if(checked){x.status="In huis";x.temporary=false;if(x.stockRole==="hidden")x.stockRole="meal";}
+  if(checked && !x.temporary && document.body.dataset.role!=="member"){x.status="In huis";}
   save();
   render();
 };

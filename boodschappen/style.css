@@ -1750,3 +1750,14 @@ body.shopping-page,body.shopping-page #content{overflow-anchor:none}
 .hc1475-undo button{flex:0 0 auto;min-height:32px}
 .hc1474-stock-detail-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #hc1474StockDetails[hidden]{display:none!important}
+
+/* Eén compact productformulier voor alle modules. */
+#modal #form{gap:8px;max-width:520px}
+#modal #form .field{margin:0;min-width:0}
+#modal #form .field-row{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal #form input:not([type=checkbox]),#modal #form select{min-width:0;width:100%;box-sizing:border-box}
+#modal #form .hc1476-product-extra{border:1px solid var(--border,#ded8e5);border-radius:10px;padding:8px 10px}
+#modal #form .hc1476-product-extra summary{cursor:pointer;font-weight:600}
+#modal #form .hc1476-product-extra[open]>:not(summary){margin-top:8px}
+#modal #form [hidden]{display:none!important}
+@media(max-width:360px){#modal #form{padding:10px}#modal #form .modal-actions{flex-wrap:wrap}}
