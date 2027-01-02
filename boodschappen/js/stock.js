@@ -90,12 +90,14 @@ function updateStockViewControls(){
   updateStockLocationPicker();
 }
 
-// V147.4: independent compact grid; legacy swipe and action-column CSS cannot overlap it.
+// V147.5: product name and three independent, compact row actions.
 function stockItemHtml(x){
-  const home=x.status==='In huis', id=esc(String(x.id)), name=esc(x.name);
-  return `<div class="hc1474-stock-row" data-product-id="${id}">
-    <button class="hc1474-stock-name" type="button" data-stock-edit="${id}" aria-label="Open ${name}"><span>${name}</span><span class="hc1474-chevron" aria-hidden="true">›</span></button>
-    <button class="hc1474-stock-status" type="button" data-stock-status="${id}" role="checkbox" aria-checked="${home}" aria-label="${name}: ${home?'In huis':'Niet in huis'} (wijzigen)" title="${home?'In huis':'Niet in huis'}"><span aria-hidden="true">${home?'✓':'✕'}</span></button>
+  const home=x.status==='In huis', standard=isWeeklyStock(x), id=esc(String(x.id)), name=esc(x.name);
+  return `<div class="hc1475-stock-row" data-product-id="${id}">
+    <button class="hc1475-stock-name" type="button" data-stock-edit="${id}" aria-label="Open ${name}"><span>${name}</span></button>
+    <button class="hc1475-stock-action hc1475-stock-role" type="button" data-stock-role="${id}" role="checkbox" aria-checked="${standard}" aria-label="${name}: ${standard?'Standaardvoorraad':'Maaltijdvoorraad'} (wijzigen)" title="${standard?'Standaardvoorraad – tik voor maaltijdvoorraad':'Maaltijdvoorraad – tik voor standaardvoorraad'}">${standard?'S':'M'}</button>
+    <button class="hc1475-stock-action hc1475-stock-status" type="button" data-stock-status="${id}" role="checkbox" aria-checked="${home}" aria-label="${name}: ${home?'In huis':'Niet in huis'} (wijzigen)" title="${home?'In huis':'Niet in huis'}"><span aria-hidden="true">${home?'✓':'✕'}</span></button>
+    <button class="hc1475-stock-action hc1475-stock-remove" type="button" data-stock-remove="${id}" aria-label="${name} uit Voorraad halen" title="Uit voorraad halen"><span aria-hidden="true" class="hc1475-trash-icon"></span></button>
   </div>`;
 }
 
@@ -118,6 +120,12 @@ window.setStockRole = (id, role) => {
   render();
 };
 
+window.hc1475ToggleStockRole = id => {
+  const product=products.find(x=>String(x.id)===String(id));
+  if(!product || product.stockExcluded || product.temporary || product.stockRole==='hidden')return;
+  window.setStockRole(id,isWeeklyStock(product)?'meal':'standard');
+};
+
 function stockProductsForView(arr){
   const all=(arr||[]).filter(p=>!p.stockExcluded && !p.temporary && p.stockRole!=='hidden');
   const query=typeof search!=='undefined'&&String(search?.value||'').trim();
@@ -134,7 +142,7 @@ function stockProductsForView(arr){
 function stockUndoHtml(){
   const id=window.lastStockRemovedId;
   const product=id&&products.find(x=>String(x.id)===String(id)&&x.stockExcluded);
-  return product?`<div class="stock-undo-message">${esc(product.name)} uit Voorraad gehaald <button type="button" onclick="restoreToStock(${JSON.stringify(String(product.id))})">Herstellen</button></div>`:'';
+  return product?`<div class="stock-undo-message hc1475-undo" role="status"><span>${esc(product.name)} uit voorraad gehaald</span><button type="button" data-stock-restore="${esc(String(product.id))}">Ongedaan maken</button></div>`:'';
 }
 function renderStock(arr) {
   updateStockViewControls();
@@ -257,6 +265,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if(!button)return;
     event.preventDefault();
     editProduct(button.dataset.stockEdit);
+  });
+  document.addEventListener('click', event => {
+    const button=event.target.closest?.('button[data-stock-role]');
+    if(!button)return;
+    event.preventDefault();event.stopPropagation();
+    window.hc1475ToggleStockRole(button.dataset.stockRole);
+  });
+  document.addEventListener('click', event => {
+    const button=event.target.closest?.('button[data-stock-restore]');
+    if(!button)return;
+    event.preventDefault();event.stopPropagation();
+    window.restoreToStock(button.dataset.stockRestore);
   });
   // V1.4.113: voorraadstatus en Kopen via event-delegatie. Zo blijven beide acties
   // los van elkaar werken, ook op mobiel en na een her-render van de voorraadlijst.

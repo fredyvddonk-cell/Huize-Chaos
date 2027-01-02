@@ -1023,10 +1023,12 @@ function closeProductDelete() {
 
 window.removeProduct = id => requestProductDelete(id, 'product');
 window.lastStockRemovedId = null;
+const hc1475StockUndoIds=[];
 window.removeFromStock = id => {
   const product = products.find(x => String(x.id) === String(id));
   if (!product || product.stockExcluded) return;
   product.stockExcluded = true;
+  hc1475StockUndoIds.push(String(id));
   window.lastStockRemovedId = String(id);
   product.inventoryUpdatedAt = Date.now();
   save();
@@ -1037,7 +1039,10 @@ window.restoreToStock = id => {
   const product = products.find(x => String(x.id) === String(id));
   if (!product) return;
   product.stockExcluded = false;
-  window.lastStockRemovedId = null;
+  const undoIndex=hc1475StockUndoIds.lastIndexOf(String(id));
+  if(undoIndex>=0)hc1475StockUndoIds.splice(undoIndex,1);
+  while(hc1475StockUndoIds.length&&!products.some(p=>String(p.id)===hc1475StockUndoIds.at(-1)&&p.stockExcluded))hc1475StockUndoIds.pop();
+  window.lastStockRemovedId = hc1475StockUndoIds.at(-1)||null;
   product.inventoryUpdatedAt = Date.now();
   save();render();
 };

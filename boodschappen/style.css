@@ -1715,29 +1715,38 @@ body.shopping-page,body.shopping-page #content{overflow-anchor:none}
 .hc147-week-location{margin:0 0 12px;min-width:0}.hc147-week-location-title{margin:0;padding:7px 10px;background:#f4effa;color:#5f467d;border-radius:8px;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.hc147-week-location .hc147-week-row span{min-width:0;overflow-wrap:anywhere}
 
 
-/* V147.4: two independent controls, no legacy .item/.stock-actions sizing.
-   The first column may shrink and wrap; the status keeps its touch target. */
-.hc1474-stock-row{
-  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;
-  gap:8px;min-width:0;padding:2px 8px;box-sizing:border-box;background:#fff;
-  border-bottom:1px solid #e8e4ed;
+/* V147.5: compact grid, isolated from the older .item and .stock-actions styles.
+   A single line needs 36px; long names wrap naturally without shrinking the buttons. */
+.hc1475-stock-row{
+  display:grid;grid-template-columns:minmax(0,1fr) repeat(3,32px);align-items:center;
+  gap:4px;min-width:0;min-height:36px;padding:0 6px;box-sizing:border-box;
+  background:#fff;border-bottom:1px solid #e8e4ed;
 }
-.hc1474-stock-row:last-child{border-bottom:0}
-.hc1474-stock-row .hc1474-stock-name{
-  min-width:0;width:100%;min-height:44px;display:flex;align-items:center;
-  justify-content:space-between;gap:8px;margin:0;padding:5px 0!important;
+.hc1475-stock-row:last-child{border-bottom:0}
+.hc1475-stock-row .hc1475-stock-name{
+  min-width:0;width:100%;min-height:35px;display:flex;align-items:center;
+  margin:0;padding:3px 0!important;box-sizing:border-box;
   border:0;background:transparent;color:#2d2d37;text-align:left;
-  font:650 14px/1.3 system-ui,sans-serif;cursor:pointer;box-shadow:none;
+  font:650 13px/1.3 system-ui,sans-serif;cursor:pointer;box-shadow:none;
 }
-.hc1474-stock-name>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
-.hc1474-chevron{flex:0 0 auto;color:#81738e;font-size:20px;line-height:1}
-.hc1474-stock-row .hc1474-stock-status{
-  width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;
-  box-sizing:border-box;margin:0;padding:0!important;border:0;border-radius:10px;
-  font:800 21px/1 system-ui,sans-serif;cursor:pointer;box-shadow:none;touch-action:manipulation;
+.hc1475-stock-name>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.hc1475-stock-row .hc1475-stock-action{
+  width:32px;height:32px;min-width:32px;min-height:32px;display:grid;place-items:center;
+  box-sizing:border-box;margin:0;padding:0!important;border:0;border-radius:6px;
+  font:750 15px/1 system-ui,sans-serif;cursor:pointer;box-shadow:none;touch-action:manipulation;
 }
-.hc1474-stock-status[aria-checked="true"]{color:#246744;background:#d7eedc}
-.hc1474-stock-status[aria-checked="false"]{color:#ac3333;background:#f8e1e1}
-.hc1474-stock-name:focus-visible,.hc1474-stock-status:focus-visible{outline:2px solid #7353a5;outline-offset:-2px}
+.hc1475-stock-role[aria-checked="true"]{color:#694890;background:#e9dff5}
+.hc1475-stock-role[aria-checked="false"]{color:#57515e;background:#f0edf3}
+.hc1475-stock-status[aria-checked="true"]{color:#246744;background:#d7eedc}
+.hc1475-stock-status[aria-checked="false"]{color:#ac3333;background:#f8e1e1}
+.hc1475-stock-row .hc1475-stock-status{font-size:18px}
+.hc1475-stock-row .hc1475-stock-remove{background:transparent;color:#766b80}
+.hc1475-trash-icon{position:relative;display:block;width:11px;height:12px;border:1.5px solid currentColor;border-radius:0 0 2px 2px;box-sizing:border-box;margin-top:3px}
+.hc1475-trash-icon::before{content:"";position:absolute;left:-3px;right:-3px;top:-4px;border-top:1.5px solid currentColor;border-radius:1px}
+.hc1475-trash-icon::after{content:"";position:absolute;left:2px;right:2px;top:-7px;height:3px;border:1.5px solid currentColor;border-bottom:0;border-radius:2px 2px 0 0}
+.hc1475-stock-name:focus-visible,.hc1475-stock-action:focus-visible{outline:2px solid #7353a5;outline-offset:-2px}
+.hc1475-undo{position:sticky;top:0;z-index:6;background:#f7f3fb;min-width:0;flex-wrap:wrap}
+.hc1475-undo span{min-width:0;overflow-wrap:anywhere;flex:1 1 130px}
+.hc1475-undo button{flex:0 0 auto;min-height:32px}
 .hc1474-stock-detail-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #hc1474StockDetails[hidden]{display:none!important}
