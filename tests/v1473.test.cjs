@@ -19,7 +19,7 @@ test('Navigation links resolve from repository subpath; all six modules and lega
  for(const route of ['', 'gezinsplanner/', 'boodschappen/index.html','backup/','onderhoud/']){
   const body=new El('body'),tiles=new El('nav'),here='https://example.test/HC/'+route;
   body.dataset.hcPlannerModule='household';
-  const ctx={URL,location:new URL(here),history:{state:{}},document:{currentScript:{src:'https://example.test/HC/hc-module-nav.js?v=1.4.202.147.6'},body,createElement:t=>new El(t),getElementById:k=>k==='hc1473-module-tiles'&&route===''?tiles:null,querySelectorAll:()=>[],addEventListener(){}},addEventListener(){}};ctx.window=ctx;
+  const ctx={URL,location:new URL(here),history:{state:{}},document:{currentScript:{src:'https://example.test/HC/hc-module-nav.js?v=1.4.202.147.7'},body,createElement:t=>new El(t),getElementById:k=>k==='hc1473-module-tiles'&&route===''?tiles:null,querySelectorAll:()=>[],addEventListener(){}},addEventListener(){}};ctx.window=ctx;
   vm.runInNewContext(read('hc-module-nav.js'),ctx);
   const bar=body.children.at(-1),panel=body.children.at(-2);
   assert.equal(bar.children.length,8);assert.equal(bar.children[0].href,'https://example.test/HC/');
@@ -28,7 +28,7 @@ test('Navigation links resolve from repository subpath; all six modules and lega
  }
 });
 test('All active HTML pages use one versioned shared nav; service worker assets exist',()=>{
- for(const dir of ['','boodschappen','gezinsplanner','recepten','aankopen','auto','notities','gelegenheden','backup','onderhoud'])assert.match(read(path.join(dir,'index.html')),/hc-module-nav\.js\?v=1\.4\.202\.147\.6/);
+ for(const dir of ['','boodschappen','gezinsplanner','recepten','aankopen','auto','notities','gelegenheden','backup','onderhoud'])assert.match(read(path.join(dir,'index.html')),/hc-module-nav\.js\?v=1\.4\.202\.147\.7/);
  const assets=JSON.parse(read('service-worker.js').match(/const ASSETS=(\[.*?\]);/)[1]);
  for(const a of assets){const p=a.split('?')[0];assert.ok(fs.existsSync(path.join(root,p)),p)}
 });

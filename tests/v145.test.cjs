@@ -49,7 +49,7 @@ test('Kassabon en menu: herkenbaar invoerveld, navigatie naar juiste module, ver
  assert.match(read('hc-module-nav.js'),/recepten\/\?hcnav=module/);
  assert.match(read('index.html'),/id="homeShoppingQuick" href="boodschappen\/\?hcnav=home&page=list"/);
  assert.match(read('hc-module-nav.js'),/hc1473-nav/);
- assert.match(read('index.html'),/V1\.4\.202\.147\.6/);
+ assert.match(read('index.html'),/V1\.4\.202\.147\.7/);
 });
 
 test('146: afval alleen huidige kalenderweek, inclusief reeds verstreken ophaaldag',()=>{const c=env();execute(c,read('hc-waste.js'));const rows=[{type:'Papier',date:'2026-12-28',interval:4},{type:'GFT',date:'2027-01-03',interval:0},{type:'Rest',date:'2027-01-04',interval:0}];assert.equal(c.hcWasteTest.weekPickups(rows,new Date(2027,0,2,12)).map(x=>x.type).join(','),'Papier,GFT');});
