@@ -1,4 +1,4 @@
-import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from './hc-backup-history.js?v=1.4.202.147';
+import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from './hc-backup-history.js?v=1.4.202.147.2';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js';
 import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js';

@@ -23,10 +23,12 @@ window.hcAddWeekSelected=function(){
 };
 function renderHcWeekCheck(){
  hcEnsureWeekBuy();const host=document.getElementById('hcWeeklyCheck');if(!host)return;host.hidden=false;
- const rows=products.filter(isWeeklyStock).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+ const rows=products.filter(isWeeklyStock).sort((a,b)=>a.name.localeCompare(b.name,'nl',{sensitivity:'base'}));
  const eligible=new Set(rows.filter(p=>!p.shopping).map(p=>String(p.id)));
  for(const id of hcWeekBuySelection)if(!eligible.has(id))hcWeekBuySelection.delete(id);
- const groupedRows=rows.filter(p=>!p.shopping).map(p=>`<label class="hc147-week-row"><input type="checkbox" data-hc-week-buy="${esc(String(p.id))}" ${hcWeekBuySelection.has(String(p.id))?'checked':''} onchange="hcToggleWeekBuy(this.dataset.hcWeekBuy,this.checked)"><span>${esc(p.name)}</span></label>`).join('');
+ const groupsByLocation=new Map();
+ for(const p of rows){if(p.shopping)continue;const location=stockLocationName(p);if(!groupsByLocation.has(location))groupsByLocation.set(location,[]);groupsByLocation.get(location).push(p);}
+ const groupedRows=[...groupsByLocation.entries()].sort((a,b)=>compareStockLocationNames(a[0],b[0])).map(([location,items])=>`<section class="hc147-week-location"><h3 class="hc147-week-location-title">${esc(location)}</h3>${items.map(p=>`<label class="hc147-week-row"><input type="checkbox" data-hc-week-buy="${esc(String(p.id))}" ${hcWeekBuySelection.has(String(p.id))?'checked':''} onchange="hcToggleWeekBuy(this.dataset.hcWeekBuy,this.checked)"><span>${esc(p.name)}</span></label>`).join('')}</section>`).join('');
  const expanded=hcWeekOpen;hcWeekLayout();
  host.innerHTML=`<div class="hc147-week-head"><strong>Weekboodschappen controleren</strong><button type="button" class="hc117-check" onclick="hcToggleWeekPanel()">${expanded?'Terug':'Controleren'}</button></div>`+(expanded?`<div class="hc146-week-rows">${groupedRows||'<p>Geen producten om aan te vullen.</p>'}</div><button class="hc146-week-add" type="button" id="hcAddSelectedBuy" onclick="hcAddWeekSelected()" ${hcWeekBuySelection.size?'':'disabled'}>${hcWeekBuySelection.size} producten toevoegen</button>`:'');
 }
