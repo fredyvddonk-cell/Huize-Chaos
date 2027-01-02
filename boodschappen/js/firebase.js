@@ -234,7 +234,7 @@ window.replaceHC202InventorySafely=async rows=>{
  const now=Date.now();
  for(const p of all.values())if(!keptIds.has(String(p.id)))deleted[String(p.id)]=now;
  let nextId=Math.max(now,...[...all.values()].map(p=>Number(p.id)||0))+1;
- const incoming=rows.map(r=>({id:nextId++,name:r.name,category:(r.stockLocation==='Kruidenrek'||r.stockLocation==='Kast 2.3'&&/kruiden|peper|bouillon|tijm|sumak|kerrie|dragon|lavas|laurier|zout|rozemarijn|nootmuskaat|basilicum/i.test(r.name))?'Kruiden':'Bewaarproducten (voorraad)',stockLocation:r.stockLocation,status:r.status,memo:r.memo||'',stockRole:'standard',stockExcluded:false,temporary:false,inventoryUpdatedAt:now,shopping:false,done:false}));
+ const incoming=rows.map(r=>({id:nextId++,name:r.name,category:(r.stockLocation==='Kruidenrek'||r.stockLocation==='Kast 2.3'&&/kruiden|peper|bouillon|tijm|sumak|kerrie|dragon|lavas|laurier|zout|rozemarijn|nootmuskaat|basilicum/i.test(r.name))?'Kruiden':'Bewaarproducten (voorraad)',stockLocation:r.stockLocation,status:r.status,memo:r.memo||'',stockRole:'meal',weeklyStock:false,stockExcluded:false,temporary:false,inventoryUpdatedAt:now,shopping:false,done:false}));
  // Boodschappenregels blijven bestaan, maar mogen geen oude voedselvoorraad terugbrengen.
  const final=[...incoming,...kept,...shoppingOnly.filter(p=>!deleted[String(p.id)] || (p.shopping||p.done))];
  // Een boodschappenkopie met een verwijderde ID mag niet de voorraad terugbrengen.
@@ -448,7 +448,7 @@ function applySnapshot(snapshot) {
       product = products.find(x => String(x.id) === String(data.localId) && x.shopping);
     }
     if (!product) {
-      product = { id: Date.now() + counter++, status: 'Niet in huis', shopping: true, buyDirectWhenOut: false, temporary: Boolean(data.temporary), stockRole: data.temporary ? 'hidden' : 'standard' };
+      product = { id: Date.now() + counter++, status: 'Niet in huis', shopping: true, buyDirectWhenOut: false, temporary: Boolean(data.temporary), stockRole: data.temporary ? 'hidden' : 'meal', weeklyStock:false };
       products.push(product);
     }
     const localShoppingChanged=Number(product.shoppingUpdatedAt)||0;

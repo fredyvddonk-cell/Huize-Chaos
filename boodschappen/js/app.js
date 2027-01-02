@@ -27,10 +27,7 @@ function normalizeStockName(value){return String(value||'').toLowerCase().normal
 function defaultStockRole(product){
   const name=String(product?.name||''),category=String(product?.category||'');
   if(STANDARD_STOCK_NAMES.has(normalizeStockName(name))) return 'standard';
-  if(category==='Kruiden') return /^(zout|peper)$/i.test(name.trim()) ? 'standard' : 'standard';
-  if(/^(Schoonmaak & huishouden|Huisdier|Persoonlijke verzorging|Keukenbenodigdheden)$/i.test(category)) return 'standard';
-  if(category==='Bewaarproducten (voorraad)' || /maaltijd/i.test(category) || DURABLE_MEAL_RE.test(name)) return 'meal';
-  return 'standard';
+  return 'meal';
 }
 
 const rawSeed = [
@@ -62,6 +59,14 @@ let categories = JSON.parse(localStorage.getItem('household-categories') || 'nul
 if (!categories.includes('Overig')) categories.push('Overig');
 categories = categories.filter(x => x !== 'Overig').concat('Overig');
 
+// Explicit weekly membership; legacy automatic classifications are not consent.
+function isWeeklyStock(p){return !p.temporary&&!p.stockExcluded&&p.stockRole!=='hidden'&&(typeof p.weeklyStock==='boolean'?p.weeklyStock:p.stockRole==='standard'&&STANDARD_STOCK_NAMES.has(normalizeStockName(p.name)));}
+window.hcSetWeeklyStock=function(id,checked){
+ const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+ p.weeklyStock=Boolean(checked);p.stockRole=checked?'standard':'meal';
+ if(checked){p.stockExcluded=false;p.temporary=false;}
+ save();
+};
 function migrateProduct(x) {
   const product = {...x};
 
@@ -415,7 +420,7 @@ function openModal(x = null, prefillName = '') {
   $('#memo').value = x?.memo || '';
   $('#stockLocation').value = x?.stockLocation || '';
   $('#checkCycle').value = x?.checkCycle || (x?.category === 'Kruiden' || x?.category === 'Bakproducten' ? 'rare' : (x?.category === 'Bewaarproducten (voorraad)' ? 'month' : 'week'));
-  $('#stockRole').value = x?.stockRole || (page === 'stock' && typeof stockView !== 'undefined' && stockView === 'meal' ? 'meal' : 'standard');
+  $('#stockRole').value = x && isWeeklyStock(x) ? 'standard' : 'meal';
   $('#stockStatus').value = x?.status === 'Niet in huis' ? 'Niet in huis' : 'In huis';
   updatePackageSizeFields();
   $('#buyDirectWhenOut').checked = Boolean(x?.buyDirectWhenOut);
@@ -857,10 +862,11 @@ function renderManage(arr) {
     ? categoryFiltered.filter(product => String(product.stockLocation || '') === manageLocationFilter)
     : categoryFiltered;
   const sorted = locationFiltered.slice().sort(sortProducts);
-  const productsHtml = sorted.length ? `<div class="manage-product-list">${sorted.map(x => `
+  const productsHtml = sorted.length ? `<div class="hc147-stock-heading">Standaardvoorraad</div><div class="manage-product-list">${sorted.map(x => `
     <div class="item manage-product-item ${manageSelectedProducts.has(String(x.id)) ? 'selected' : ''}">
       ${manageSelectMode ? `<label class="manage-product-select"><input type="checkbox" autocomplete="off" data-manage-product-id="${esc(String(x.id))}" ${manageSelectedProducts.has(String(x.id)) ? 'checked' : ''} onchange="toggleManageProductSelection(this.dataset.manageProductId, this.checked)" aria-label="Selecteer ${esc(x.name)}"><span></span></label>` : ''}
       <div class="main"><div class="name">${esc(x.name)}</div>${meta(x) ? `<div class="meta">${meta(x)}</div>` : ''}${manageSelectMode ? `<div class="manage-stock-info"><span class="manage-stock-info-label">Vaste plek: <strong>${esc(x.stockLocation || 'Nog niet ingesteld')}</strong></span><span class="manage-stock-info-label" hidden>Controleren bij: <strong>${esc(({week:'Weekcheck',month:'Maandcheck',rare:'Zelden checken',work:'Alleen bij maken'})[x.checkCycle] || 'Nog niet ingesteld')}</strong></span></div>` : `<div class="manage-inline-fields"><label>Vaste plek<select onchange="updateManageProductLocation(${JSON.stringify(x.id)}, this.value)">${stockLocationOptions(x.stockLocation, true)}</select></label><label hidden>Controleren bij<select onchange="updateManageProductCheckCycle(${JSON.stringify(x.id)}, this.value)">${checkCycleOptions(x.checkCycle)}</select></label></div>`}${memoHtml(x)}${x.stockExcluded ? `<button type="button" class="small" onclick="restoreToStock(${JSON.stringify(x.id)})">Terug in Voorraad</button>` : ''}</div>
+      <label class="hc147-stock-toggle"><input type="checkbox" data-weekly-stock="${esc(String(x.id))}" ${isWeeklyStock(x)?'checked':''} onchange="hcSetWeeklyStock(this.dataset.weeklyStock,this.checked)" aria-label="${esc(x.name)} standaardvoorraad"></label>
       ${manageSelectMode ? '' : `<div class="actions"><button class="small" onclick="editProduct(${JSON.stringify(x.id)})">Wijzig</button><button class="small" onclick="removeProduct(${JSON.stringify(x.id)})">Verwijder</button></div>`}
     </div>`).join('')}</div>` : `<div class="empty">${hasSearch ? 'Geen producten gevonden.' : 'Nog geen producten.'}</div>`;
 
@@ -1083,6 +1089,7 @@ function initApp() {
       stockLocation: $('#stockLocation').value,
       checkCycle: $('#checkCycle').value,
       stockRole: $('#stockRole').value,
+      weeklyStock: $('#stockRole').value === 'standard',
       status: $('#stockStatus').value,
       memo: $('#memo').value.trim(),
       buyDirectWhenOut: $('#buyDirectWhenOut').checked,

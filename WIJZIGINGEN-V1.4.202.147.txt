@@ -1,0 +1,1 @@
+Weekcontrole: alleen expliciete standaardvoorraad; oude PTE-lijst als terugval voor bestaande producten zonder expliciete keuze. Nieuwe aankopen en inventarisatie standaard niet wekelijks. Eén koopvinkje per product; geen wijziging van aanwezigheid. Directe voorraadkeuze in beheer en voorraad.

@@ -1693,3 +1693,5 @@ body.shopping-page,body.shopping-page #content{overflow-anchor:none}
 #receiptModal details.hc146-receipt-details{margin:8px 0;border:1px solid #e4d9ec;border-radius:10px;padding:8px}
 #receiptModal details.hc146-receipt-details>summary{cursor:pointer;color:#67478f;font-weight:700}
 #receiptModal .receipt-actions{position:sticky;bottom:0;background:white;z-index:4;padding:8px 0}
+
+.hc147-week-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #e8e1eb;cursor:pointer}.hc147-week-row input,.hc147-stock-toggle input{width:20px;height:20px;accent-color:#7353a5;flex-shrink:0}.hc147-week-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.hc147-stock-toggle{display:flex;align-items:center;gap:4px;font-size:12px}.hc147-stock-heading{text-align:right;font-size:12px;font-weight:600}

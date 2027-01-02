@@ -319,7 +319,7 @@ const renderStockPicker=()=>{
   let p=products.find(x=>stockAliasKey(x.name)===stockAliasKey(name));
   if(!p){const location=prompt('Opbergplek (bijv. Kast 1, Koelkast, Vriezer):','')?.trim();if(location===undefined)return;
    const nextId=Math.max(0,...products.map(x=>Number(x.id)||0))+1;
-   p={id:nextId,name,category:'Bewaarproducten (voorraad)',stockLocation:location,status:'In huis',quantity:'',unit:'',shopping:false,done:false,stockRole:'standard',aliases:[]};products.push(p);save();
+   p={id:nextId,name,category:'Bewaarproducten (voorraad)',stockLocation:location,status:'In huis',quantity:'',unit:'',shopping:false,done:false,stockRole:'meal',weeklyStock:false,aliases:[]};products.push(p);save();
   }
   stockSelect.innerHTML=stockLinkOptions(p.id);stockSelect.value=String(p.id);stockSearch.value=p.name;stockPicker.hidden=true;stockSelect.dispatchEvent(new Event('change',{bubbles:true}));
  },'receipt-stock-create');

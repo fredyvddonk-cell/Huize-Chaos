@@ -111,7 +111,7 @@ function stockItemHtml(x){
         ${memoHtml(x)}
         <div class="stock-last-check">${esc(stockLocationName(x))}</div>
       </div>
-      <div class="stock-actions stock-actions-compact">
+      <div class="stock-actions stock-actions-compact"><label class="hc147-stock-toggle"><input type="checkbox" data-weekly-stock="${esc(String(x.id))}" ${isWeeklyStock(x)?'checked':''} onchange="hcSetWeeklyStock(this.dataset.weeklyStock,this.checked)" aria-label="${esc(x.name)} standaardvoorraad"> Standaardvoorraad</label>
         <button type="button" class="status stock-status-toggle ${x.status === 'In huis' ? 'good' : 'low'}" data-stock-status="${esc(String(x.id))}" role="checkbox" aria-checked="${x.status==='In huis'}" aria-label="Voorraadstatus van ${esc(x.name)}: ${esc(x.status)}. Tik om te wijzigen."><span aria-hidden="true">${x.status==='In huis'?'✓':'✕'}</span> ${esc(x.status)}</button>
         <button type="button" class="stock-confirm ${stockCheckTime(x)?'is-checked':''}" data-stock-check="${esc(String(x.id))}" aria-label="${esc(x.name)} gecontroleerd markeren" title="${esc(stockCheckLabel(x))}">✓</button>
         <label class="stock-buy-check stock-buy-red"><input type="checkbox" data-stock-buy="${esc(String(x.id))}" ${x.shopping ? 'checked' : ''}><span>Kopen</span></label>
@@ -135,6 +135,7 @@ window.setStockRole = (id, role) => {
   const product = products.find(x => String(x.id) === String(id));
   if (!product) return;
   product.stockRole = role;
+  product.weeklyStock = role === 'standard';
   save();
   render();
 };
@@ -277,8 +278,8 @@ function stockProductsForView(arr){
   if(stockView==='spices')return all.filter(stockSpice);
   let visible=all;
   if(stockView==='location'&&stockLocationFilter)visible=visible.filter(p=>stockLocationName(p)===stockLocationFilter);
-  if(stockView==='standard')visible=visible.filter(p=>p.stockRole==='standard');
-  if(stockView==='meal')visible=visible.filter(p=>p.stockRole==='meal');
+  if(stockView==='standard')visible=visible.filter(isWeeklyStock);
+  if(stockView==='meal')visible=visible.filter(p=>!isWeeklyStock(p));
   return visible;
 }
 

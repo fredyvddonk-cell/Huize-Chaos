@@ -1,7 +1,7 @@
-import {VERSION,backupPaths,withTimeout} from './hc-backup-core.js?v=1.4.202.146';
+import {VERSION,backupPaths,withTimeout} from './hc-backup-core.js?v=1.4.202.147';
 export {backupPaths};
 import {collection,doc,getDocFromServer,getDocsFromServer,runTransaction,writeBatch,Timestamp,Bytes,GeoPoint,DocumentReference} from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js';
-import {lossReport,saveLocalRecovery,listLocalRecovery,dayKey} from './hc-recovery-core.js?v=1.4.202.146';
+import {lossReport,saveLocalRecovery,listLocalRecovery,dayKey} from './hc-recovery-core.js?v=1.4.202.147';
 export {lossReport,saveLocalRecovery,listLocalRecovery,dayKey};
 const ROOT='households/huize-chaos';
 const bounded=(p,label)=>withTimeout(p,25000,label);
