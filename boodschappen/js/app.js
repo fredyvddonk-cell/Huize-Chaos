@@ -432,6 +432,14 @@ function openModal(x = null, prefillName = '') {
   const deleteFromProduct = $('#deleteFromProduct');
   deleteFromProduct.hidden = !(x && page === 'stock');
   deleteFromProduct.dataset.productId = x?.id || '';
+  const stockDetails = $('#hc1474StockDetails');
+  const showStockDetails = Boolean(x && page === 'stock');
+  stockDetails.hidden = !showStockDetails;
+  $('#stockDetailBuy').checked = Boolean(x?.shopping);
+  const checkDetail=$('#stockConfirmDetail');
+  checkDetail.dataset.stockCheck=showStockDetails?String(x.id):'';
+  checkDetail.textContent=showStockDetails&&stockCheckTime(x)?'Gecontroleerd op '+stockCheckLabel(x):'Gecontroleerd markeren';
+  $('#stockRemoveDetail').dataset.productId=showStockDetails?String(x.id):'';
   const stockRecipeWrap = $('#stockRecipeSuggestionWrap');
   const stockRecipeSuggestions = $('#stockRecipeSuggestions');
   const showRecipeSuggestions = Boolean(x && page === 'stock' && String(x.name||'').trim());
@@ -1106,6 +1114,11 @@ function initApp() {
       }
       const edited = products.find(x => x.id === id);
       Object.assign(edited, data);
+      // The detail checkbox is independent of presence. Preserve done when unchanged.
+      if(page==='stock' && !$('#hc1474StockDetails').hidden){
+        const shopping=$('#stockDetailBuy').checked;
+        if(Boolean(edited.shopping)!==shopping){edited.shopping=shopping;edited.done=false;}
+      }
       edited.inventoryUpdatedAt = Date.now();
       edited.shoppingUpdatedAt = Date.now();
     } else {
@@ -1152,6 +1165,12 @@ function initApp() {
     openModal(null, prefillName);
   };
   $('#cancel').onclick = closeModal;
+  $('#stockRemoveDetail').onclick = () => {
+    const id=$('#stockRemoveDetail').dataset.productId;
+    if(!id)return;
+    closeModal();
+    removeFromStock(id);
+  };
   $('#deleteFromProduct').onclick = () => {
     const id = $('#deleteFromProduct').dataset.productId;
     if (id) requestProductDelete(id, 'product');

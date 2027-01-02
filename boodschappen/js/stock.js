@@ -25,16 +25,11 @@ window.confirmStockProduct=id=>{
   const p=products.find(item=>String(item.id)===String(id));if(!p)return;
   p.stockCheckedAt=Date.now();
   save();
-  // Werk de zichtbare regel meteen bij, zonder de geopende plank of scrollpositie te verliezen.
-  const button=[...document.querySelectorAll("[data-stock-check]")].find(el=>el.dataset.stockCheck===String(id));
-  if(button){
-    button.textContent="✓";
-    button.title="Gecontroleerd op "+stockCheckLabel(p);
-    button.classList.add("is-checked");
-    button.setAttribute("aria-label",`${p.name} gecheckt`);
-    const card=button.closest(".stock-item");
-    const label=card?.querySelector(".stock-last-check");
-    if(label)label.textContent=stockLocationName(p);
+  // Alleen in de productdetails de controledatum tonen.
+  const button=document.getElementById('stockConfirmDetail');
+  if(button && button.dataset.stockCheck===String(id)){
+    button.textContent='Gecontroleerd op '+stockCheckLabel(p);
+    button.title='Opnieuw gecontroleerd markeren';
   }
   const visible=stockProductsForView(products.filter(x=>!x.temporary && x.name.toLowerCase().includes(String(search?.value||" ").trim().toLowerCase())));
   const progress=document.getElementById("stockProgress");
@@ -95,29 +90,12 @@ function updateStockViewControls(){
   updateStockLocationPicker();
 }
 
-function stockBadges(product){ return ''; }
-
+// V147.4: independent compact grid; legacy swipe and action-column CSS cannot overlap it.
 function stockItemHtml(x){
-  return `<div class="stock-swipe-shell" data-stock-swipe data-id="${esc(String(x.id))}" data-product-id="${esc(String(x.id))}">
-    <div class="stock-swipe-back stock-swipe-delete"><button type="button" class="stock-swipe-delete-button">Verwijderen</button></div>
-    <div class="stock-swipe-back stock-swipe-cycle">
-      <button type="button" onclick="setStockRole(${JSON.stringify(String(x.id))},'standard')">Standaard</button>
-      <button type="button" onclick="setStockRole(${JSON.stringify(String(x.id))},'meal')">Maaltijd</button>
-    </div>
-    <div class="item stock-item stock-swipe-content">
-      <div class="main" data-stock-edit="${esc(String(x.id))}" role="button" tabindex="0">
-        <div class="name">${esc(x.name)}</div>
-        ${stockBadges(x)}
-        ${memoHtml(x)}
-        <div class="stock-last-check">${esc(stockLocationName(x))}</div>
-      </div>
-      <div class="stock-actions stock-actions-compact"><label class="hc147-stock-toggle"><input type="checkbox" data-weekly-stock="${esc(String(x.id))}" ${isWeeklyStock(x)?'checked':''} onchange="hcSetWeeklyStock(this.dataset.weeklyStock,this.checked)" aria-label="${esc(x.name)} standaardvoorraad"> Standaardvoorraad</label>
-        <button type="button" class="status stock-status-toggle ${x.status === 'In huis' ? 'good' : 'low'}" data-stock-status="${esc(String(x.id))}" role="checkbox" aria-checked="${x.status==='In huis'}" aria-label="Voorraadstatus van ${esc(x.name)}: ${esc(x.status)}. Tik om te wijzigen."><span aria-hidden="true">${x.status==='In huis'?'✓':'✕'}</span> ${esc(x.status)}</button>
-        <button type="button" class="stock-confirm ${stockCheckTime(x)?'is-checked':''}" data-stock-check="${esc(String(x.id))}" aria-label="${esc(x.name)} gecontroleerd markeren" title="${esc(stockCheckLabel(x))}">✓</button>
-        <label class="stock-buy-check stock-buy-red"><input type="checkbox" data-stock-buy="${esc(String(x.id))}" ${x.shopping ? 'checked' : ''}><span>Kopen</span></label>
-        <button type="button" class="stock-remove-quick" data-stock-remove="${esc(String(x.id))}" title="Uit Voorraad halen" aria-label="${esc(x.name)} uit Voorraad halen">×</button>
-      </div>
-    </div>
+  const home=x.status==='In huis', id=esc(String(x.id)), name=esc(x.name);
+  return `<div class="hc1474-stock-row" data-product-id="${id}">
+    <button class="hc1474-stock-name" type="button" data-stock-edit="${id}" aria-label="Open ${name}"><span>${name}</span><span class="hc1474-chevron" aria-hidden="true">›</span></button>
+    <button class="hc1474-stock-status" type="button" data-stock-status="${id}" role="checkbox" aria-checked="${home}" aria-label="${name}: ${home?'In huis':'Niet in huis'} (wijzigen)" title="${home?'In huis':'Niet in huis'}"><span aria-hidden="true">${home?'✓':'✕'}</span></button>
   </div>`;
 }
 
@@ -139,136 +117,6 @@ window.setStockRole = (id, role) => {
   save();
   render();
 };
-
-function bindStockSwipeActions(){
-  document.querySelectorAll('[data-stock-swipe]').forEach(shell => {
-    const card = shell.querySelector('.stock-swipe-content');
-    const main = shell.querySelector('[data-stock-edit]');
-    if (!card || shell.dataset.swipeBound === '1') return;
-    shell.dataset.swipeBound = '1';
-
-    let pointerId = null;
-    let startX = 0, startY = 0, dx = 0, dy = 0;
-    let tracking = false, gesture = '';
-    let suppressClickUntil = 0;
-    const id = String(shell.dataset.id || '');
-
-    const resetPosition = () => {
-      card.style.transform = '';
-      shell.classList.remove('swipe-delete-open','swipe-cycle-open','stock-swiping','swipe-delete-armed');
-      dx = 0; dy = 0; gesture = ''; tracking = false; pointerId = null;
-    };
-
-    const closeOtherSwipes = () => {
-      document.querySelectorAll('[data-stock-swipe].swipe-cycle-open,[data-stock-swipe].swipe-delete-open').forEach(other => {
-        if (other === shell) return;
-        other.classList.remove('swipe-cycle-open','swipe-delete-open');
-        const otherCard = other.querySelector('.stock-swipe-content');
-        if (otherCard) otherCard.style.transform = '';
-      });
-    };
-
-    card.addEventListener('pointerdown', e => {
-      // Swipen is alleen voor touch/pen. Op desktop moet een gewone muisklik
-      // direct beschikbaar blijven om het voorraadproduct te openen.
-      if (!e.isPrimary || e.pointerType === 'mouse') return;
-      if (e.target.closest('button,input,label,select,textarea,a')) return;
-      closeOtherSwipes();
-      pointerId = e.pointerId;
-      startX = e.clientX; startY = e.clientY; dx = 0; dy = 0;
-      tracking = true; gesture = '';
-      shell.classList.add('stock-swiping');
-      try { card.setPointerCapture(pointerId); } catch (_) {}
-    });
-
-    card.addEventListener('pointermove', e => {
-      if (!tracking || e.pointerId !== pointerId) return;
-      dx = e.clientX - startX;
-      dy = e.clientY - startY;
-
-      if (!gesture) {
-        if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
-        if (Math.abs(dy) > Math.abs(dx) * 1.1) {
-          // Verticaal: laat de browser gewoon scrollen en behandel dit niet als swipe.
-          resetPosition();
-          return;
-        }
-        gesture = 'horizontal';
-      }
-
-      if (gesture !== 'horizontal') return;
-      const limited = Math.max(-280, Math.min(125, dx));
-      card.style.transform = `translateX(${limited}px)`;
-      shell.classList.toggle('swipe-delete-armed', dx > 85);
-      if (e.cancelable) e.preventDefault();
-    });
-
-    const finishPointer = e => {
-      if (!tracking || e.pointerId !== pointerId) return;
-      const finalDx = dx;
-      const wasHorizontal = gesture === 'horizontal';
-      shell.classList.remove('stock-swiping');
-      tracking = false;
-      try { card.releasePointerCapture(pointerId); } catch (_) {}
-      pointerId = null;
-
-      if (wasHorizontal && finalDx > 65) {
-        suppressClickUntil = Date.now() + 700;
-        card.style.transform = 'translateX(132px)';
-        shell.classList.add('swipe-delete-open');
-        shell.classList.remove('swipe-cycle-open','swipe-delete-armed');
-        dx = 0; dy = 0; gesture = '';
-        return;
-      }
-
-      if (wasHorizontal && finalDx < -65) {
-        suppressClickUntil = Date.now() + 700;
-        card.style.transform = 'translateX(-270px)';
-        shell.classList.add('swipe-cycle-open');
-        shell.classList.remove('swipe-delete-open','swipe-delete-armed');
-        dx = 0; dy = 0; gesture = '';
-        return;
-      }
-
-      if (wasHorizontal) suppressClickUntil = Date.now() + 400;
-      resetPosition();
-    };
-
-    card.addEventListener('pointerup', finishPointer);
-    card.addEventListener('pointercancel', resetPosition);
-
-    const deleteButton = shell.querySelector('.stock-swipe-delete-button');
-    if (deleteButton) {
-      deleteButton.addEventListener('click', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        resetPosition();
-        if (id) window.removeFromStock?.(id);
-      });
-    }
-
-    if (main) {
-      main.addEventListener('click', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (Date.now() < suppressClickUntil) return;
-        if (shell.classList.contains('swipe-cycle-open') || shell.classList.contains('swipe-delete-open')) {
-          resetPosition();
-          return;
-        }
-        const editId = String(main.dataset.stockEdit || '');
-        if (editId) editProduct(editId);
-      });
-      main.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          const editId = String(main.dataset.stockEdit || '');
-          if (editId) editProduct(editId);
-        }
-      });
-    }
-  });
-}
 
 function stockProductsForView(arr){
   const all=(arr||[]).filter(p=>!p.stockExcluded && !p.temporary && p.stockRole!=='hidden');
@@ -343,7 +191,7 @@ function renderStock(arr) {
   const checked=visible.filter(p=>stockCheckTime(p)).length;
   const progress=document.getElementById('stockProgress');if(progress)progress.textContent=`${checked} van ${visible.length} met controledatum`;
   content.innerHTML = `${stockUndoHtml()}${intro}<div class="stock-tools"><button class="clear" type="button" onclick="toggleAllStock()">${expandedStockCategories.size?'Alles inklappen':'Alles uitklappen'}</button></div>${rows}`;
-  bindStockSwipeActions();
+
 }
 
 window.openStockCategoryAdd = encodedCategory => {
@@ -403,6 +251,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if(!button)return;
     event.preventDefault();event.stopPropagation();
     window.confirmStockProduct(button.dataset.stockCheck);
+  });
+  document.addEventListener('click', event => {
+    const button=event.target.closest?.('button[data-stock-edit]');
+    if(!button)return;
+    event.preventDefault();
+    editProduct(button.dataset.stockEdit);
   });
   // V1.4.113: voorraadstatus en Kopen via event-delegatie. Zo blijven beide acties
   // los van elkaar werken, ook op mobiel en na een her-render van de voorraadlijst.
