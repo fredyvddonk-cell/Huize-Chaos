@@ -7,8 +7,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=1.4.202.145.2">
-  <link rel="stylesheet" href="../hc-theme.css?v=1.4.202.145.2">
+  <link rel="stylesheet" href="style.css?v=1.4.202.146">
+  <link rel="stylesheet" href="../hc-theme.css?v=1.4.202.146">
 </head>
 <body>
   <main class="app">
@@ -19,7 +19,7 @@
         <img class="hc-wordmark-image" src="assets/huize-chaos-wordmark-v1111.png" alt="Huize Chaos">
       </a>
       <span id="title" class="sr-only">Boodschappen</span>
-      <div class="top-actions"><span id="syncStatus" class="sync-status" title="Synchronisatiestatus" hidden></span><span class="version">V1.4.202.145.2</span></div>
+      <div class="top-actions"><span id="syncStatus" class="sync-status" title="Synchronisatiestatus" hidden></span><span class="version">V1.4.202.146</span></div>
     </div>
     <section class="module-heading hc-page-heading shopping-module-heading"><h1>Voorraad &amp; Boodschappen</h1></section>
 
@@ -269,12 +269,9 @@
     <form id="receiptForm" class="card receipt-card"><div class="receipt-form-main">
       <button type="button" id="receiptBack" class="receipt-back">‹ Terug naar Inzicht</button>
       <h2 id="receiptTitle">Bon toevoegen</h2>
-      <p class="receipt-intro">Registreer een boodschappenbon. De gegevens worden alleen gebruikt voor inzicht.</p>
-      <input type="hidden" id="receiptEditId">
+<input type="hidden" id="receiptEditId">
 
-      <div class="receipt-info"><span aria-hidden="true">i</span><p><strong>Deze registratie verandert niets aan je voorraad.</strong><br>Alleen voor inzicht in je uitgaven.</p></div>
-
-      <section class="receipt-step">
+<section class="receipt-step">
         <h3>1. Winkel en datum</h3>
         <div class="receipt-panel receipt-store-date">
           <div class="field"><label for="receiptStore">Winkel *</label><input id="receiptStore" required placeholder="Bijv. Jumbo"></div>
@@ -289,12 +286,12 @@
             <button type="button" class="receipt-source active" data-source="digital" aria-pressed="true"><span class="source-radio"></span><span class="source-icon">▧</span><strong>Digitale bon (bestand)</strong><small>Kies een PDF, afbeelding of ander bonbestand op je apparaat.</small></button>
             <button type="button" class="receipt-source" data-source="photo" aria-pressed="false"><span class="source-radio"></span><span class="source-icon">▣</span><strong>Foto van bon</strong><small>Maak een foto van je bon of kies uit je galerij.</small></button>
           </div>
-          <div class="receipt-paste-box">
+          <details class="receipt-paste-box hc146-receipt-details"><summary>Picnic-bontekst plakken</summary>
             <label for="receiptPasteText"><strong>Picnic-bontekst plakken</strong></label>
             <p class="field-help">Kopieer de productlijst uit Picnic en plak de tekst hieronder. Je hoeft geen PDF te kiezen.</p>
             <textarea id="receiptPasteText" rows="5" placeholder="Plak hier de gekopieerde Picnic-producten…"></textarea>
             <button type="button" id="receiptPasteProcess" class="btn secondary">Bontekst verwerken</button>
-          </div>
+          </details>
           <div class="receipt-filebox">
             <label>Bestand kiezen</label>
             <div class="receipt-fileline"><label for="receiptFile" class="receipt-file-button">Bestand kiezen</label><span id="receiptFileName">Geen bestand gekozen</span></div>
@@ -306,23 +303,23 @@
       </section>
 
       <section class="receipt-step">
-        <h3>3. Controleer en pas aan</h3>
-        <div class="receipt-panel receipt-review">
-          <div class="field"><label for="receiptTotal">Totaalbedrag bon *</label><div class="money-input"><span>€</span><input id="receiptTotal" inputmode="decimal" required placeholder="0,00"></div><small class="field-help">Vul het totaalbedrag in dat op de bon staat. Huize Chaos controleert dit met de verdeling hieronder.</small><div id="receiptAmountMeta" class="receipt-amount-meta" hidden></div></div>
-          <div class="receipt-panel receipt-koopzegels-fields"><div class="field"><label for="receiptKoopzegels">Koopzegels gekocht</label><div class="money-input"><span>€</span><input id="receiptKoopzegels" inputmode="decimal" placeholder="0,00"></div></div><div class="field"><label for="receiptKoopzegelsPaid">Betaald met koopzegels</label><div class="money-input"><span>€</span><input id="receiptKoopzegelsPaid" inputmode="decimal" placeholder="0,00"></div></div></div>
-          <div class="receipt-panel receipt-koopzegels-fields"><div class="field"><label for="hc64Credit">Verrekend Picnic-tegoed</label><input id="hc64Credit" inputmode="decimal" placeholder="0,00"></div><div class="field"><label for="hc64Earned">Nieuw Picnic-tegoed (volgende bon)</label><input id="hc64Earned" inputmode="decimal" placeholder="0,00"></div></div><div class="receipt-panel receipt-koopzegels-fields"><div class="field"><label for="receiptStatiegeldBetaald">Statiegeld betaald</label><div class="money-input"><span>€</span><input id="receiptStatiegeldBetaald" inputmode="decimal" placeholder="0,00"></div></div><div class="field"><label for="receiptStatiegeldRetour">Emballage retour</label><div class="money-input"><span>€</span><input id="receiptStatiegeldRetour" inputmode="decimal" placeholder="0,00"></div></div></div>
-          <div class="field"><label for="receiptNote">Opmerking <small>(optioneel)</small></label><input id="receiptNote" placeholder="Bijv. actiebon, zelfscan, opmerking voor later..."><small class="field-help">Alleen voor jezelf, niet zichtbaar in het overzicht.</small></div>
-        </div>
-      </section>
-
-      <section class="receipt-step">
-        <h3>4. Producten controleren</h3>
-        <p class="receipt-step-help">Controleer de producten. Pas aan indien nodig en kies per product de juiste categorie.</p>
+        <h3>3. Producten</h3>
+        
         <div class="receipt-products-wrap">
           <div class="receipt-products-head" aria-hidden="true"><span>Omschrijving</span><span>Aantal</span><span>Totaal</span><span></span></div>
           <div class="hc63-count"><label>Aantal producten op originele bon (indien vermeld)<input id="hc63ExpectedCount" type="number" min="0" step="any" placeholder="Onbekend"></label><div id="hc63CountStatus" aria-live="polite"></div></div><div id="receiptProductRows" class="receipt-product-rows"></div>
         </div>
         <button type="button" id="receiptAddLine" class="receipt-add-line">＋ Productregel toevoegen</button>
+      </section>
+
+      <section class="receipt-step">
+        <h3>4. Totaal en controle</h3>
+        <div class="receipt-panel receipt-review">
+          <div class="field"><label for="receiptTotal">Totaalbedrag bon *</label><div class="money-input"><span>€</span><input id="receiptTotal" inputmode="decimal" required placeholder="0,00"></div><small class="field-help">Vul het totaalbedrag in dat op de bon staat. Huize Chaos controleert dit met de verdeling hieronder.</small><details class="hc146-receipt-details"><summary>Boncontrole</summary><div id="receiptAmountMeta" class="receipt-amount-meta" hidden></div></details></div>
+          <details class="hc146-receipt-details"><summary>Statiegeld, koopzegels en tegoeden</summary><div class="receipt-panel receipt-koopzegels-fields"><div class="field"><label for="receiptKoopzegels">Koopzegels gekocht</label><div class="money-input"><span>€</span><input id="receiptKoopzegels" inputmode="decimal" placeholder="0,00"></div></div><div class="field"><label for="receiptKoopzegelsPaid">Betaald met koopzegels</label><div class="money-input"><span>€</span><input id="receiptKoopzegelsPaid" inputmode="decimal" placeholder="0,00"></div></div></div>
+          <div class="receipt-panel receipt-koopzegels-fields"><div class="field"><label for="hc64Credit">Verrekend Picnic-tegoed</label><input id="hc64Credit" inputmode="decimal" placeholder="0,00"></div><div class="field"><label for="hc64Earned">Nieuw Picnic-tegoed (volgende bon)</label><input id="hc64Earned" inputmode="decimal" placeholder="0,00"></div></div><div class="receipt-panel receipt-koopzegels-fields"><div class="field"><label for="receiptStatiegeldBetaald">Statiegeld betaald</label><div class="money-input"><span>€</span><input id="receiptStatiegeldBetaald" inputmode="decimal" placeholder="0,00"></div></div><div class="field"><label for="receiptStatiegeldRetour">Emballage retour</label><div class="money-input"><span>€</span><input id="receiptStatiegeldRetour" inputmode="decimal" placeholder="0,00"></div></div></div>
+          </details><details class="hc146-receipt-details"><summary>Opmerking</summary><div class="field"><label for="receiptNote">Opmerking <small>(optioneel)</small></label><input id="receiptNote" placeholder="Bijv. actiebon, zelfscan, opmerking voor later..."><small class="field-help">Alleen voor jezelf, niet zichtbaar in het overzicht.</small></div></details>
+        </div>
       </section>
 
       <div class="modal-actions receipt-actions"><button type="button" id="receiptCancel" class="btn secondary">Annuleren</button><button type="button" id="receiptSave" class="btn primary">▣ Opslaan bon</button></div>
@@ -380,14 +377,14 @@
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="../hc-food101.js?v=1.4.202.145.2"></script>
-<script src="js/app.js?v=1.4.202.145.2"></script>
-<script src="js/shopping.js?v=1.4.202.145.2"></script>
-  <script src="js/stock.js?v=1.4.202.145.2"></script>
-  <script src="js/hutsel.js?v=1.4.202.145.2"></script>
-  <script src="js/picnic-paste.js?v=1.4.202.145.2"></script>
-  <script src="js/insight.js?v=1.4.202.145.2"></script>
-  <script type="module" src="js/firebase.js?v=1.4.202.145.2"></script>
+  <script src="../hc-food101.js?v=1.4.202.146"></script>
+<script src="js/app.js?v=1.4.202.146"></script>
+<script src="js/shopping.js?v=1.4.202.146"></script>
+  <script src="js/stock.js?v=1.4.202.146"></script>
+  <script src="js/hutsel.js?v=1.4.202.146"></script>
+  <script src="js/picnic-paste.js?v=1.4.202.146"></script>
+  <script src="js/insight.js?v=1.4.202.146"></script>
+  <script type="module" src="js/firebase.js?v=1.4.202.146"></script>
 
-<script src="../hc-module-nav.js?v=1.4.202.145.2"></script><script src="../hc-sync-indicator.js?v=1.4.202.145.2"></script></body>
+<script src="../hc-module-nav.js?v=1.4.202.146"></script><script src="../hc-sync-indicator.js?v=1.4.202.146"></script></body>
 </html>

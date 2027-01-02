@@ -24,6 +24,7 @@
     if(!step)return null;
     return new Date(first+Math.ceil((day-first)/step)*step).toISOString().slice(0,10);
   }
+  function weekPickups(rows,now=new Date()){const start=new Date(now);start.setDate(start.getDate()-(start.getDay()+6)%7);const end=new Date(start);end.setDate(end.getDate()+6);return rows.map(r=>({...r,next:nextPickup(r,start)})).filter(r=>r.next&&r.next<=todayKey(end)).sort((a,b)=>a.next.localeCompare(b.next));}
   const format=date=>new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00'));
   const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
   let remoteWriter=null,remoteVersion=null,remoteStatus='local';
@@ -32,7 +33,7 @@
     const head=el('div',undefined,'hc145-waste-head'), title=el('h2','♻ Afval ophalen'),edit=el('button','Wijzigen');
     edit.type='button';edit.onclick=openEditor;head.append(title,edit);
     host.replaceChildren(head);
-    const upcoming=load().map(r=>({...r,next:nextPickup(r)})).filter(r=>r.next).sort((a,b)=>a.next.localeCompare(b.next));
+    const upcoming=weekPickups(load());host.hidden=!upcoming.length;
     if(!upcoming.length)host.append(el('p','Geen nieuwe ophaaldagen gepland.','hc145-waste-empty'));
     upcoming.forEach(row=>{
       const line=el('div',undefined,'hc145-waste-line');
@@ -40,7 +41,7 @@
       const days=Math.round((Date.parse(row.next)-Date.parse(todayKey()))/86400000);
       if(days===0)line.append(el('small','Vandaag ophalen'));
       else if(days===1)line.append(el('small','Morgen ophalen'));
-      else if(days<=6)line.append(el('small','Deze week klaarzetten'));
+
       host.append(line);
     });
     if(upcoming.length&&window.hcWasteShare){
@@ -59,9 +60,9 @@
       const field=(label,input)=>{const l=el('label',label);l.append(input);return l};
       const name=el('input');name.required=true;name.maxLength=70;name.placeholder='Bijv. GFT';name.value=data.type;name.dataset.wasteField='type';
       const date=el('input');date.type='date';date.required=true;date.value=data.date;date.dataset.wasteField='date';
-      const repeat=el('input');repeat.type='number';repeat.min='0';repeat.max='52';repeat.step='1';repeat.required=true;repeat.value=data.interval;repeat.dataset.wasteField='interval';
-      const del=el('button','Verwijderen');del.type='button';del.onclick=()=>wrap.remove();
-      wrap.append(field('Afvalsoort',name),field('Ophaaldatum (eerste datum)',date),field('Herhaal elke … weken (0 = eenmalig)',repeat),del);list.append(wrap);
+      const repeat=el('select');for(let i=0;i<=52;i++){const opt=el('option',i===0?'Eenmalig':i===1?'Elke week':`Elke ${i} weken`);opt.value=String(i);repeat.append(opt);}repeat.value=String(data.interval);repeat.dataset.wasteField='interval';
+      const del=el('button','🗑','hc146-waste-delete');del.setAttribute('aria-label','Afvalsoort verwijderen');del.type='button';del.onclick=()=>wrap.remove();
+      wrap.append(field('Afvalsoort',name),field('Ophaaldatum (eerste datum)',date),field('Herhaling',repeat),del);list.append(wrap);
     }
     load().forEach(row);
     const add=el('button','+ Ophaaldag toevoegen');add.type='button';add.onclick=()=>row();
@@ -103,10 +104,13 @@
     },e=>{remoteStatus='error';remoteWriter=null;console.warn('Afvalplanning',e)});
     return ()=>{stop();remoteStatus='local';remoteWriter=null;remoteVersion=null};
   };
-  window.hcWasteTest={normalize,nextPickup,todayKey};
+  window.hcWasteTest={normalize,nextPickup,todayKey,weekPickups};
+  window.hcWasteOpenEditor=openEditor;
+  document.getElementById('hcWasteSettings')?.addEventListener('click',()=>{document.getElementById('closeModuleMenu')?.click();openEditor()});
   window.addEventListener('storage',e=>{if(e.key===KEY)render()});
   window.addEventListener('pageshow',render);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
   document.addEventListener('DOMContentLoaded',render);
   render();
+  if(new URLSearchParams(location.search).has('afval'))openEditor();
 })();

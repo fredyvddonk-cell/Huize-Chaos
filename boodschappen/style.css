@@ -1678,3 +1678,18 @@ body.insight-page .search-wrap{display:flex!important}body:not(.shopping-page) #
 #receiptModal .receipt-product-row .receipt-cell-product input.receipt-line-name:focus{outline:2px solid #957ac1!important;outline-offset:1px}
 .stock-status-toggle[aria-checked="false"]{color:#a53636!important}
 .stock-status-toggle[aria-checked="true"]{color:#24764b!important}
+
+/* 146: dedicated week control */
+body.hc146-week-open #listControls,body.hc146-week-open #content,body.hc146-week-open #processDoneBar,body.hc146-week-open .toolbar{display:none!important}
+body.hc146-week-open #hcWeeklyCheck{display:block!important;max-height:none;overflow:visible}
+.hc146-week-rows{max-height:none;overflow:visible}
+.hc146-week-add{position:sticky;bottom:env(safe-area-inset-bottom,0px);width:100%;padding:12px;background:#7353a5;color:white;border:0;border-radius:12px;z-index:5}
+.hc146-week-add:disabled{opacity:.6}
+body.shopping-page,body.shopping-page #content{overflow-anchor:none}
+#receiptModal .receipt-source-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#receiptModal .receipt-source{padding:8px!important;min-height:0!important}
+#receiptModal .receipt-source small,#receiptModal .receipt-source .source-icon{display:none!important}
+#receiptModal .receipt-step{margin:8px 0!important;padding:0!important}
+#receiptModal details.hc146-receipt-details{margin:8px 0;border:1px solid #e4d9ec;border-radius:10px;padding:8px}
+#receiptModal details.hc146-receipt-details>summary{cursor:pointer;color:#67478f;font-weight:700}
+#receiptModal .receipt-actions{position:sticky;bottom:0;background:white;z-index:4;padding:8px 0}

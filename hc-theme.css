@@ -1011,3 +1011,19 @@ body.hc-module-menu-open{overflow:hidden!important}
 .recipes #weekMenuContext .week-menu-recipe-link strong{font-size:14px!important}
 .recipes #weekMenuContext .week-menu-tools,.recipes #weekMenuContext .week-quick-picker,.recipes #weekMenuContext .hc118-group,.recipes #weekMenuContext .hc91-freezer,.recipes #weekMenuContext .hc91-prep{margin:3px 0!important;padding:5px!important;gap:4px!important}
 .recipes #weekMenuContext .hc116-print button{min-height:36px!important}
+
+/* 146: viewport-safe navigation and waste controls */
+.hc-global-module-menu-panel{box-sizing:border-box!important;min-width:0!important;overscroll-behavior:contain;overflow-y:auto!important;bottom:auto!important;max-width:calc(100vw - 24px)!important}
+.hc-global-module-menu-panel a{white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+.hc-side-menu,.hc-global-nav{box-sizing:border-box!important;max-width:100vw;overflow-y:auto;overscroll-behavior:contain}
+#hcWastePanel[hidden]{display:none!important}
+.hc145-waste-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hc145-waste-head h2{margin:0;font-size:16px}
+#hcWastePanel button,.hc145-waste-dialog button{border:0;border-radius:10px;padding:9px 12px;background:#eee7f7;color:#67478f;font:inherit;font-weight:650;cursor:pointer}
+.hc145-waste-line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee7f7;font-size:14px}
+.hc145-waste-line small{color:#746780}.hc145-waste-share{margin-top:8px}
+.hc145-waste-dialog{box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #e4d9ec;border-radius:16px;padding:16px;color:#2d2d37;background:white;font:inherit}
+.hc145-waste-dialog::backdrop{background:#241c2b66}.hc145-waste-dialog h2{font-size:19px;margin:0 0 8px}.hc145-waste-dialog p{font-size:13px;margin:6px 0}
+.hc145-waste-editor{display:grid;gap:8px;margin:10px 0}.hc145-waste-edit-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border:1px solid #e4d9ec;border-radius:12px;padding:10px}
+.hc145-waste-edit-row label{grid-column:1/-1;display:grid;gap:4px;font-size:13px;font-weight:650;min-width:0}.hc145-waste-edit-row input,.hc145-waste-edit-row select{box-sizing:border-box;width:100%;min-width:0;min-height:42px;border:1px solid #ded5e7;border-radius:9px;padding:8px;color:#2d2d37;background:white;font:inherit;font-size:16px}
+.hc145-waste-edit-row .hc146-waste-delete{grid-column:2;justify-self:end}.hc145-waste-dialog .hc145-waste-head{position:sticky;bottom:0;background:white;padding:8px 0}.hc145-waste-dialog button[type=submit]{background:#7353a5;color:white}.hc145-waste-error{color:#a12727}

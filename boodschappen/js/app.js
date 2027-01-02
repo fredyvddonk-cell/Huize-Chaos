@@ -878,6 +878,8 @@ window.deleteCategory=e=>{const old=decodeURIComponent(e);if(old==='Overig'){ale
 window.renameStore=e=>{const old=decodeURIComponent(e),v=prompt('Nieuwe naam voor winkel:',old)?.trim();if(!v||v===old)return;products.forEach(x=>{if(x.store===old)x.store=v});stores=stores.map(x=>x===old?v:x);save();render();};
 window.deleteStore=e=>{const old=decodeURIComponent(e);if(old==='Overig'){alert('Overig blijft beschikbaar.');return;}if(confirm(`Winkel ${old} verwijderen? Producten gaan naar Overig.`)){products.forEach(x=>{if(x.store===old)x.store='Overig'});stores=stores.filter(x=>x!==old);if(!stores.includes('Overig'))stores.push('Overig');save();render();}};
 function render() {
+  const keepY=window.scrollY;
+  document.body.classList.toggle('hc146-week-open',page==='list'&&typeof hcWeekOpen!=='undefined'&&hcWeekOpen);
   document.querySelectorAll('.tab, .tab-secondary').forEach(button => {
     button.classList.toggle('active', button.dataset.page === page);
   });
@@ -908,6 +910,7 @@ function render() {
   else if (page === 'hutsel') renderHutsel();
   else if (page === 'insight') window.renderInsight ? window.renderInsight(search.value) : (content.innerHTML = '');
   else renderManage(arr);
+  if(page==='list'||page==='stock')window.scrollTo(0,keepY);
 }
 
 function setPage(nextPage,{fromHistory=false}={}) {

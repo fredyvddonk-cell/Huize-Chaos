@@ -22,7 +22,7 @@
   menu.className='hc-global-module-menu';
 
   const trigger=homeTrigger||document.createElement('button');
-  if(homeTrigger){homeTrigger.onclick=null;homeTrigger.className='';}
+  if(homeTrigger){homeTrigger.onclick=null;homeTrigger.className='home-icon-button menu-button';}
   trigger.type='button';
   trigger.className='hc-global-module-menu-trigger';
   trigger.setAttribute('aria-label','Open modulemenu');
@@ -47,6 +47,7 @@
     panel.appendChild(a);
   });
 
+  const waste=document.createElement('a');waste.href=base+'?afval=1';waste.textContent='Afvalplanning';if(homeTrigger)waste.addEventListener('click',e=>{e.preventDefault();setOpen(false);window.hcWasteOpenEditor?.()});panel.appendChild(waste);
   // Body-level overlay avoids stacking-context conflicts with search fields and sticky headers.
   document.body.append(backdrop,panel);
 
@@ -58,13 +59,13 @@
     const side=12;
     const viewport=window.visualViewport;
     const height=viewport?.height||window.innerHeight;
-    const width=Math.min(292,window.innerWidth-side*2);
+    const width=Math.max(0,Math.min(292,(viewport?.width||window.innerWidth)-side*2));
     panel.style.setProperty('max-height',Math.max(80,height-side*2)+'px','important');
-    panel.style.width=width+'px';
-    panel.style.right=side+'px';
-    panel.style.left='auto';
+    panel.style.setProperty('width',width+'px','important');
+    panel.style.setProperty('right','auto','important');
+    panel.style.setProperty('left',Math.max(side,(viewport?.offsetLeft||0)+(viewport?.width||window.innerWidth)-width-side)+'px','important');
     const maxTop=Math.max(side,height-panel.offsetHeight-side);
-    panel.style.top=Math.max(side,Math.min(r.bottom+gap,maxTop))+'px';
+    panel.style.setProperty('top',((viewport?.offsetTop||0)+Math.max(side,Math.min(r.bottom+gap,maxTop)))+'px','important');
   }
   function setOpen(next){
     open=!!next;
@@ -82,5 +83,6 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)setOpen(false)});
   window.addEventListener('resize',positionPanel);
   window.visualViewport?.addEventListener('resize',positionPanel);
+  window.visualViewport?.addEventListener('scroll',positionPanel);
   window.addEventListener('scroll',positionPanel,{passive:true});
 })();

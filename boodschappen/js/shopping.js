@@ -11,6 +11,8 @@ function hcWeekCheckState(){
   try{return {key,checked:JSON.parse(localStorage.getItem(key)||'{}')}}catch(_){return {key,checked:{}}}
 }
 let hcWeekBuyWeek=hcWeekCheckKey();
+let hcWeekOpen=false;
+function hcWeekLayout(){document.body.classList.toggle('hc146-week-open',hcWeekOpen&&page==='list');}
 const hcWeekBuySelection=new Set();
 function hcEnsureWeekBuy(){const week=hcWeekCheckKey();if(week!==hcWeekBuyWeek){hcWeekBuyWeek=week;hcWeekBuySelection.clear()}}
 window.hcToggleWeekBuy=function(id,checked){hcEnsureWeekBuy();const key=String(id);if(checked)hcWeekBuySelection.add(key);else hcWeekBuySelection.delete(key);const b=document.getElementById("hcAddSelectedBuy");if(b){b.disabled=!hcWeekBuySelection.size;b.textContent="Afgevinkte te kopen producten toevoegen ("+hcWeekBuySelection.size+")"}};
@@ -30,7 +32,7 @@ window.hcAddWeekSelected=function(){
   hcEnsureWeekBuy();
   let added=0;
   products.filter(p=>p.stockRole==='standard'&&!p.temporary&&!p.stockExcluded&&hcWeekBuySelection.has(String(p.id))).forEach(p=>{if(!p.shopping){p.shopping=true;p.done=false;added++;}});
-  hcWeekBuySelection.clear();if(added)save();render();
+  hcWeekBuySelection.clear();hcWeekOpen=false;hcWeekLayout();if(added)save();render();window.scrollTo(0,0);
 };
 function renderHcWeekCheck(){
   hcEnsureWeekBuy();
@@ -43,12 +45,12 @@ function renderHcWeekCheck(){
   rows.forEach(p=>{const place=p.stockLocation||'Nog niet ingesteld';if(!groups.has(place))groups.set(place,[]);groups.get(place).push(p);});
   const groupedRows=[...groups].map(([place,items])=>`<section class="hc-weekcheck-place"><h3>${esc(place)}</h3>${items.map(p=>`<div class="hc145-week-row"><span>${esc(p.name)}</span><label><input type="checkbox" data-hc-week-id="${esc(String(p.id))}" ${state.checked[String(p.id)]?'checked':''} aria-label="${esc(p.name)} in huis" onchange="hcToggleWeekCheck(this.dataset.hcWeekId,this.checked)"> In huis</label><label><input type="checkbox" data-hc-week-buy="${esc(String(p.id))}" ${p.shopping||hcWeekBuySelection.has(String(p.id))?'checked':''} ${p.shopping?'disabled':''} aria-label="${esc(p.name)} kopen" onchange="hcToggleWeekBuy(this.dataset.hcWeekBuy,this.checked)"> ${p.shopping?'Op lijst':'Kopen'}</label></div>`).join('')}</section>`).join('');
   const count=rows.filter(p=>state.checked[String(p.id)]).length;
-  const expanded=localStorage.getItem('hc-weekcheck-expanded')==='yes';
-  host.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong id="hcWeekCheckCounter">Weekboodschappen · ${count}/${rows.length} in huis</strong><button type="button" class="hc117-check" onclick="hcToggleWeekPanel()">${expanded?'Verbergen':'Controleren'}</button></div>`+
-    (expanded?`<p style="margin:6px 0">Vink In huis aan na controle. Vink afzonderlijk Kopen aan voor producten die je op de boodschappenlijst wilt zetten.</p><div style="max-height:310px;overflow:auto">${groupedRows}</div><button type="button" id="hcAddSelectedBuy" onclick="hcAddWeekSelected()" ${hcWeekBuySelection.size?'':'disabled'}>Afgevinkte te kopen producten toevoegen (${hcWeekBuySelection.size})</button>`:'');
+  const expanded=hcWeekOpen;hcWeekLayout();
+  host.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong id="hcWeekCheckCounter">Weekboodschappen · ${count}/${rows.length} in huis</strong><button type="button" class="hc117-check" onclick="hcToggleWeekPanel()">${expanded?'Terug naar boodschappen':'Controleren'}</button></div>`+
+    (expanded?`<p style="margin:6px 0">Vink In huis aan na controle. Vink afzonderlijk Kopen aan voor producten die je op de boodschappenlijst wilt zetten.</p><div class="hc146-week-rows">${groupedRows}</div><button class="hc146-week-add" type="button" id="hcAddSelectedBuy" onclick="hcAddWeekSelected()" ${hcWeekBuySelection.size?'':'disabled'}>Afgevinkte te kopen producten toevoegen (${hcWeekBuySelection.size})</button>`:'');
 }
 
-window.hcToggleWeekPanel=()=>{localStorage.setItem('hc-weekcheck-expanded',localStorage.getItem('hc-weekcheck-expanded')==='yes'?'no':'yes');renderHcWeekCheck()};
+window.hcToggleWeekPanel=()=>{hcWeekOpen=!hcWeekOpen;renderHcWeekCheck();window.scrollTo(0,0)};
 let expandedShoppingGroups = new Set(JSON.parse(localStorage.getItem('household-expanded-shopping') || '[]'));
 let shoppingStoreFilter = localStorage.getItem('household-shopping-store-filter') || 'all';
 
