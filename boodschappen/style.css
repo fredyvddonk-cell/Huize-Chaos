@@ -1666,3 +1666,15 @@ body.insight-page .search-wrap{display:flex!important}body:not(.shopping-page) #
 .tabs-primary{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px minmax(0,1fr)!important;gap:4px!important;padding:4px!important;background:#ede7f5!important;border-radius:12px!important}.tabs-primary .hc117-week-tab{border:0;background:transparent;color:#51445f;font:inherit;font-weight:800;font-size:13px;border-radius:9px;min-width:0;padding:8px 3px;cursor:pointer}.tabs-primary .tab{font-size:13px!important;padding:8px 3px!important;min-width:0}.hc117-check{border:1px solid #e3dbea;background:#fff;color:#7353a5;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
 
 .tabs-primary{grid-template-columns:repeat(3,minmax(0,1fr))!important;position:relative}.tabs-primary .shopping-section-menu{position:absolute!important;left:calc(66.666% - 28px);top:4px;width:28px;min-width:0!important}.tabs-primary .tab[data-page="stock"]{padding-right:28px!important}.tabs-primary .hc117-week-tab{grid-column:3}.tabs-primary .shopping-section-menu>summary{width:28px!important}
+
+/* V145: voorraadcheck en koopselectie zijn afzonderlijke acties. */
+.hc145-week-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid #e8e1eb}
+.hc145-week-row label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;cursor:pointer}
+.hc145-week-row input{width:18px;height:18px;accent-color:#7353a5}
+.hc145-week-row span{overflow-wrap:anywhere}
+.hc-weekcheck-place h3{margin:12px 0 5px;font-size:1rem}
+#hcAddSelectedBuy{margin-top:8px}
+#receiptModal .receipt-product-row .receipt-cell-product input.receipt-line-name{border:1px solid #bba8d1!important;border-radius:6px!important;background:#fff!important;padding:4px 6px!important;cursor:text!important}
+#receiptModal .receipt-product-row .receipt-cell-product input.receipt-line-name:focus{outline:2px solid #957ac1!important;outline-offset:1px}
+.stock-status-toggle[aria-checked="false"]{color:#a53636!important}
+.stock-status-toggle[aria-checked="true"]{color:#24764b!important}

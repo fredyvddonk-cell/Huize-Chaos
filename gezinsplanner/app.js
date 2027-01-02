@@ -11,10 +11,6 @@ const DEADLINE_SEED_KEY='huizeChaosOldCarDeadlineV133';
 const HOUSEHOLD_SCHEDULE_WEEK_KEY='huizeChaosHouseholdScheduleWeekV160';
 const ROUTINES=['Keuken opruimen en aanrecht afnemen','Vaatwasser in- of uitruimen','Woonkamer opruimen','Was bijwerken','Kattenbak controleren en zo nodig verschonen','Toilet kort reinigen: doekje en borstel'];
 const BIG_CHORES=[];
-const WASTE_SCHEDULES=[
-  {type:'Papier',firstFriday:'2026-08-21',regular:'Deze week al het oud papier bij het oud papier leggen',lastDay:'Vandaag laatste dag: al het oud papier bij het oud papier leggen'},
-  {type:'Restafval',firstFriday:'2026-09-11',regular:'Deze week al het restafval in de restafvalkliko doen',lastDay:'Vandaag laatste dag: al het restafval in de restafvalkliko doen'}
-];
 const HOUSEHOLD_GROUPS={weekly:'Iedere week',biweekly:'Iedere twee weken',monthly:'Iedere maand',bimonthly:'Iedere twee maanden',quarterly:'Ieder kwartaal',semiannual:'Twee keer per jaar',yearly:'Ieder jaar',once:'Eenmalig'};
 const LONG_HOUSEHOLD_REPEATS=new Set(['biweekly','monthly','bimonthly','quarterly','semiannual','yearly']);
 const TASK_LIST_HOUSEHOLD_REPEATS=new Set(['semiannual','yearly']);
@@ -166,7 +162,7 @@ seedOldCarDeadline();
 initializeHouseholdWeekSchedule();
 balanceHouseholdWeekSchedule();
 els.date.textContent=new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}).format(new Date())+' · W'+isoWeekValue(new Date()).slice(-2);
-renderWasteReminder();
+
 render();
 initializePlannerHistory();
 
@@ -237,8 +233,6 @@ document.querySelectorAll('[data-planner-page]').forEach(button=>button.addEvent
 document.addEventListener('click',event=>{const activeMenu=event.target.closest('.item-menu');document.querySelectorAll('.item-menu[open]').forEach(menu=>{if(menu!==activeMenu||event.target.closest('.item-menu-popover button'))menu.removeAttribute('open')})});
 document.getElementById('openHouseholdFromTasks').addEventListener('click',()=>showPlannerPage('household'));
 document.getElementById('openHouseholdFromTime')?.addEventListener('click',()=>showPlannerPage('household'));
-els.wastePanel.addEventListener('click',shareWasteReminder);
-els.wastePanel.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();shareWasteReminder()}});
 document.getElementById('openChecklistModal')?.addEventListener('click',()=>openChecklistModal());
 document.getElementById('cancelChecklist')?.addEventListener('click',()=>closeChecklistModal());
 checklistEls.modal?.addEventListener('click',event=>{if(event.target===checklistEls.modal)closeChecklistModal()});
@@ -383,13 +377,7 @@ window.addEventListener('popstate',event=>{
   if(event.state?.hcPlannerOverlay==='roster'){els.rosterModal.classList.add('open');els.rosterModal.setAttribute('aria-hidden','false');}else if(event.state?.hcPlannerOverlay==='roster-year'){hc131RestoreAgenda(event.state.hcAgendaView);}
 });
 function tomorrowKey(){const date=new Date();date.setDate(date.getDate()+1);return localDateKey(date)}
-function wasteReminderForDate(date=new Date()){
-  const day=date.getDay();if(day===0||day===5||day===6)return null;
-  const friday=new Date(date);friday.setHours(12,0,0,0);friday.setDate(date.getDate()+(5-day));
-  return WASTE_SCHEDULES.find(schedule=>{const first=new Date(`${schedule.firstFriday}T12:00:00`);const days=Math.round((friday-first)/86400000);return days>=0&&days%28===0})||null;
-}
-function renderWasteReminder(){const schedule=wasteReminderForDate();els.wastePanel.hidden=!schedule;if(!schedule)return;els.wasteTitle.textContent=`${schedule.type} wordt vrijdag opgehaald`;els.wasteText.textContent=new Date().getDay()===4?schedule.lastDay:schedule.regular}
-async function shareWasteReminder(){const schedule=wasteReminderForDate();if(!schedule)return;const now=new Date();const friday=new Date(now);friday.setHours(12,0,0,0);friday.setDate(now.getDate()+(5-now.getDay()));const date=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'long'}).format(friday);const instruction=now.getDay()===4?schedule.lastDay:schedule.regular;const title=`${schedule.type} wordt opgehaald`;const lines=[`Vrijdag ${date}`,instruction];const text=[title,...lines].join('\n');await shareWithCard(title,lines,text,`afval-${schedule.type.toLowerCase()}.png`)}
+window.hcWasteShare=async(title,lines)=>shareWithCard(title,lines,[title,...lines].join('\n'),'afval.png');
 const SHIFTS={day:{title:'Dagdienst',start:'07:00',end:'13:30'},longday:{title:'Lange dagdienst',start:'07:00',end:'15:30'},shortday:{title:'Korte dagdienst',start:'07:00',end:'11:00'},evening:{title:'Avonddienst',start:'15:15',end:'22:45'},shortevening:{title:'Korte avonddienst',start:'16:30',end:'21:30'},leave:{title:'Verlof',start:'',end:''},school:{title:'School',start:'09:00',end:'15:30'},free:{title:'Vrij',start:'',end:''}};
 function isoWeekValue(date=new Date()){const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const start=new Date(Date.UTC(d.getUTCFullYear(),0,1));return `${d.getUTCFullYear()}-W${String(Math.ceil((((d-start)/86400000)+1)/7)).padStart(2,'0')}`}
 function mondayFromWeek(value){const [year,week]=value.split('-W').map(Number);const jan4=new Date(year,0,4,12);const monday=new Date(jan4);monday.setDate(jan4.getDate()-(jan4.getDay()||7)+1+(week-1)*7);return monday}

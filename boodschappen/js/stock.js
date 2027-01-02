@@ -112,7 +112,7 @@ function stockItemHtml(x){
         <div class="stock-last-check">${esc(stockLocationName(x))}</div>
       </div>
       <div class="stock-actions stock-actions-compact">
-        <button type="button" class="status stock-status-toggle ${x.status === 'In huis' ? 'good' : 'low'}" data-stock-status="${esc(String(x.id))}" aria-label="Voorraadstatus van ${esc(x.name)}: ${esc(x.status)}. Tik om te wijzigen.">${x.status}</button>
+        <button type="button" class="status stock-status-toggle ${x.status === 'In huis' ? 'good' : 'low'}" data-stock-status="${esc(String(x.id))}" role="checkbox" aria-checked="${x.status==='In huis'}" aria-label="Voorraadstatus van ${esc(x.name)}: ${esc(x.status)}. Tik om te wijzigen."><span aria-hidden="true">${x.status==='In huis'?'✓':'✕'}</span> ${esc(x.status)}</button>
         <button type="button" class="stock-confirm ${stockCheckTime(x)?'is-checked':''}" data-stock-check="${esc(String(x.id))}" aria-label="${esc(x.name)} gecontroleerd markeren" title="${esc(stockCheckLabel(x))}">✓</button>
         <label class="stock-buy-check stock-buy-red"><input type="checkbox" data-stock-buy="${esc(String(x.id))}" ${x.shopping ? 'checked' : ''}><span>Kopen</span></label>
         <button type="button" class="stock-remove-quick" data-stock-remove="${esc(String(x.id))}" title="Uit Voorraad halen" aria-label="${esc(x.name)} uit Voorraad halen">×</button>
@@ -376,7 +376,7 @@ window.cycleStatus = id => {
   if (!x) return;
   const statuses = ['In huis', 'Niet in huis'];
   x.status = statuses[(statuses.indexOf(x.status) + 1) % statuses.length];
-  x.done = false;
+  if(x.status==='Niet in huis')x.done = false;
   x.stockCheckedAt = Date.now();
   save();
   render();
@@ -385,6 +385,7 @@ window.cycleStatus = id => {
 window.toggleStockBuy = (id, checked) => {
   const x = products.find(x => String(x.id) === String(id));
   if (!x) return;
+  if(x.shopping===Boolean(checked))return;
   x.shopping = Boolean(checked);
   x.done = false;
   save();

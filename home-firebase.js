@@ -1,4 +1,4 @@
-import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from './hc-backup-history.js?v=1.4.202.144';
+import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from './hc-backup-history.js?v=1.4.202.145';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js';
 import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js';
@@ -10,6 +10,8 @@ const db=getFirestore(app);
 const HOUSEHOLD_ID='huize-chaos';
 const PLANNER_KEY='huizeChaosPlannerV130';
 const HOME_PATCH_KEY='huizeChaosPlannerHomePatchesV164';
+let stopWaste=null;
+const wasteRef=doc(db,'households',HOUSEHOLD_ID,'plannerSettings','wasteCollection');
 const routineRef=doc(db,'households',HOUSEHOLD_ID,'plannerSettings','dailyRoutines');
 const sharedRef=collection(db,'households',HOUSEHOLD_ID,'plannerItems');
 const syncStatus=document.getElementById('syncStatus');
@@ -108,6 +110,8 @@ async function connect(currentUser){
   allowed=true;
   role=member.data().role==='owner'?'owner':'member';
   privateRef=role==='owner'?collection(db,'households',HOUSEHOLD_ID,'members',currentUser.uid,'privatePlannerItems'):null;
+  if(stopWaste)stopWaste();
+  stopWaste=window.hcWasteConnect?.(wasteRef,{db,onSnapshot,runTransaction});
   if(stopRoutine)stopRoutine();
   stopRoutine=onSnapshot(routineRef,snapshot=>{
     if(snapshot.exists())applyCloud(snapshot.data());
@@ -167,6 +171,7 @@ window.addEventListener('focus',refresh);
 startRefreshTimer();
 onAuthStateChanged(auth,currentUser=>{
   user=currentUser;allowed=false;role='';privateRef=null;recoveryBlocked=false;backupDay='';backupAttempt=0;
+  if(stopWaste){stopWaste();stopWaste=null}
   if(stopRoutine){stopRoutine();stopRoutine=null}
   if(!currentUser){setStatus('Niet aangemeld');return}
   connect(currentUser).catch(fail);

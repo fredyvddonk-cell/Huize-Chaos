@@ -10,9 +10,14 @@ function hcWeekCheckState(){
   const key='hc-weekcheck-'+hcWeekCheckKey();
   try{return {key,checked:JSON.parse(localStorage.getItem(key)||'{}')}}catch(_){return {key,checked:{}}}
 }
+let hcWeekBuyWeek=hcWeekCheckKey();
+const hcWeekBuySelection=new Set();
+function hcEnsureWeekBuy(){const week=hcWeekCheckKey();if(week!==hcWeekBuyWeek){hcWeekBuyWeek=week;hcWeekBuySelection.clear()}}
+window.hcToggleWeekBuy=function(id,checked){hcEnsureWeekBuy();const key=String(id);if(checked)hcWeekBuySelection.add(key);else hcWeekBuySelection.delete(key);const b=document.getElementById("hcAddSelectedBuy");if(b){b.disabled=!hcWeekBuySelection.size;b.textContent="Afgevinkte te kopen producten toevoegen ("+hcWeekBuySelection.size+")"}};
 window.hcToggleWeekCheck=function(id,checked){
   const state=hcWeekCheckState(); state.checked[String(id)]=Boolean(checked);
   localStorage.setItem(state.key,JSON.stringify(state.checked));
+  const product=products.find(p=>String(p.id)===String(id));if(product){product.status=checked?"In huis":"Niet in huis";product.stockCheckedAt=Date.now();if(!checked)product.done=false;save();}
   // Niet de hele pagina opnieuw tekenen bij een vinkje: behoud scrollpositie.
   const counter=document.getElementById('hcWeekCheckCounter');
   if(counter){
@@ -21,13 +26,14 @@ window.hcToggleWeekCheck=function(id,checked){
     counter.textContent=`Weekboodschappen · ${inHouse}/${rows.length} in huis`;
   }
 };
-window.hcAddWeekMissing=function(){
-  const state=hcWeekCheckState();
-  products.filter(p=>p.stockRole==='standard'&&!p.temporary&&!p.stockExcluded&&p.stockRole!=='hidden'&&!state.checked[String(p.id)])
-    .forEach(p=>{p.shopping=true;p.done=false;});
-  save();render();
+window.hcAddWeekSelected=function(){
+  hcEnsureWeekBuy();
+  let added=0;
+  products.filter(p=>p.stockRole==='standard'&&!p.temporary&&!p.stockExcluded&&hcWeekBuySelection.has(String(p.id))).forEach(p=>{if(!p.shopping){p.shopping=true;p.done=false;added++;}});
+  hcWeekBuySelection.clear();if(added)save();render();
 };
 function renderHcWeekCheck(){
+  hcEnsureWeekBuy();
   const host=document.getElementById('hcWeeklyCheck'); if(!host)return;
   host.hidden=false;
   const rows=products.filter(p=>p.stockRole==='standard'&&!p.temporary&&!p.stockExcluded)
@@ -35,11 +41,11 @@ function renderHcWeekCheck(){
   const state=hcWeekCheckState();
   const groups=new Map();
   rows.forEach(p=>{const place=p.stockLocation||'Nog niet ingesteld';if(!groups.has(place))groups.set(place,[]);groups.get(place).push(p);});
-  const groupedRows=[...groups].map(([place,items])=>`<section class="hc-weekcheck-place"><h3 style="margin:12px 0 5px;font-size:1rem">${esc(place)}</h3>${items.map(p=>`<label style="display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid #ddd"><input type="checkbox" ${state.checked[String(p.id)]?'checked':''} onchange="hcToggleWeekCheck(${JSON.stringify(p.id)},this.checked)"><span>${esc(p.name)}</span></label>`).join('')}</section>`).join('');
+  const groupedRows=[...groups].map(([place,items])=>`<section class="hc-weekcheck-place"><h3>${esc(place)}</h3>${items.map(p=>`<div class="hc145-week-row"><span>${esc(p.name)}</span><label><input type="checkbox" data-hc-week-id="${esc(String(p.id))}" ${state.checked[String(p.id)]?'checked':''} aria-label="${esc(p.name)} in huis" onchange="hcToggleWeekCheck(this.dataset.hcWeekId,this.checked)"> In huis</label><label><input type="checkbox" data-hc-week-buy="${esc(String(p.id))}" ${p.shopping||hcWeekBuySelection.has(String(p.id))?'checked':''} ${p.shopping?'disabled':''} aria-label="${esc(p.name)} kopen" onchange="hcToggleWeekBuy(this.dataset.hcWeekBuy,this.checked)"> ${p.shopping?'Op lijst':'Kopen'}</label></div>`).join('')}</section>`).join('');
   const count=rows.filter(p=>state.checked[String(p.id)]).length;
   const expanded=localStorage.getItem('hc-weekcheck-expanded')==='yes';
   host.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong id="hcWeekCheckCounter">Weekboodschappen · ${count}/${rows.length} in huis</strong><button type="button" class="hc117-check" onclick="hcToggleWeekPanel()">${expanded?'Verbergen':'Controleren'}</button></div>`+
-    (expanded?`<p style="margin:6px 0">Vink aan wat je al in huis hebt. Niet aangevinkt = nog controleren of kopen. Maaltijdvoorraad staat hier niet tussen.</p><div style="max-height:310px;overflow:auto">${groupedRows}</div><button type="button" onclick="hcAddWeekMissing()">Niet-afgevinkte producten op boodschappenlijst zetten</button>`:'');
+    (expanded?`<p style="margin:6px 0">Vink In huis aan na controle. Vink afzonderlijk Kopen aan voor producten die je op de boodschappenlijst wilt zetten.</p><div style="max-height:310px;overflow:auto">${groupedRows}</div><button type="button" id="hcAddSelectedBuy" onclick="hcAddWeekSelected()" ${hcWeekBuySelection.size?'':'disabled'}>Afgevinkte te kopen producten toevoegen (${hcWeekBuySelection.size})</button>`:'');
 }
 
 window.hcToggleWeekPanel=()=>{localStorage.setItem('hc-weekcheck-expanded',localStorage.getItem('hc-weekcheck-expanded')==='yes'?'no':'yes');renderHcWeekCheck()};
@@ -259,7 +265,7 @@ function recipeShoppingRows(){
 }
 function recipeShoppingMembers(id,index){return recipeShoppingRows().find(x=>String(x.planId)===String(id)&&x.index===Number(index))?.members||[]}
 function changeRecipeShoppingGroup(id,index,fn){const members=recipeShoppingMembers(id,index),plans=recipeWeekPlans();for(const [j,m] of members.entries()){const p=plans.find(x=>String(x.id)===String(m.planId));if(p?.ingredients?.[m.index]){fn(p.ingredients[m.index],j);p.changedAt=Date.now()}}localStorage.setItem('huize-chaos-recipe-weeks-v1',JSON.stringify(plans));window.dispatchEvent(new Event('huize-chaos-recipe-weeks-changed'));render()}
-function sourceShoppingHtml(){const rows=[...occasionShoppingRows(),...recipeShoppingRows()];if(!rows.length)return '';const key=group==='store'?'store':'category',grouped={};rows.forEach(x=>(grouped[x[key]||'Overig']??=[]).push(x));return Object.entries(grouped).map(([title,items])=>`<section class="shopping-group"><div class="shopping-group-head"><span>${esc(title)}</span><span>${items.length}</span></div><div class="shopping-group-body">${items.map(x=>`<div class="item shopping-item source-shopping-item ${x.done?'done':''}" role="button" tabindex="0" onclick="openSourceShoppingEdit('${x.sourceType}','${x.sourceType==='occasion'?String(x.eventId).replace(/'/g,"\\'"):String(x.planId).replace(/'/g,"\\'")}',${x.index})"><input class="check" type="checkbox" aria-label="${esc(x.name)} gekocht" ${x.done?'checked':''} onclick="event.stopPropagation()" onchange="${x.sourceType==='occasion'?`markOccasionBought('${String(x.eventId).replace(/'/g,"\\'")}',${x.index},this.checked)`:`markRecipeIngredientBought('${x.planId}',${x.index},this.checked)`}"><div class="main"><div class="name source-shopping-name">${esc(hc98ShoppingLabel(x))}</div>${x.sourceType==='occasion'?`<div class="meta source-shopping-meta">${esc(x.sourceName)}</div>`:''}</div>${x.sourceType==='recipe'&&x.recipeId?`<button class="mini-recipe-button" type="button" title="Recept bekijken" aria-label="Recept bekijken" onclick="event.stopPropagation();hc98RecipeLinks('${String(x.planId).replace(/'/g,"\\'")}',${x.index})">R</button>`:''}</div>`).join('')}</div></section>`).join('')}
+function sourceShoppingHtml(){const rows=[...occasionShoppingRows(),...recipeShoppingRows()];if(!rows.length)return '';const key=group==='store'?'store':'category',grouped={};rows.forEach(x=>(grouped[x[key]||'Overig']??=[]).push(x));return Object.entries(grouped).map(([title,items])=>`<section class="shopping-group"><div class="shopping-group-head"><span>${esc(title)}</span><span>${items.length}</span></div><div class="shopping-group-body">${items.map(x=>`<div class="item shopping-item source-shopping-item ${x.done?'done':''}" role="button" tabindex="0" onclick="openSourceShoppingEdit('${x.sourceType}','${x.sourceType==='occasion'?String(x.eventId).replace(/'/g,"\\'"):String(x.planId).replace(/'/g,"\\'")}',${x.index})"><input class="check" type="checkbox" aria-label="${esc(x.name)} in huis" ${x.done?'checked':''} onclick="event.stopPropagation()" onchange="${x.sourceType==='occasion'?`markOccasionBought('${String(x.eventId).replace(/'/g,"\\'")}',${x.index},this.checked)`:`markRecipeIngredientBought('${x.planId}',${x.index},this.checked)`}"><div class="main"><div class="name source-shopping-name">${esc(hc98ShoppingLabel(x))}</div>${x.sourceType==='occasion'?`<div class="meta source-shopping-meta">${esc(x.sourceName)}</div>`:''}</div>${x.sourceType==='recipe'&&x.recipeId?`<button class="mini-recipe-button" type="button" title="Recept bekijken" aria-label="Recept bekijken" onclick="event.stopPropagation();hc98RecipeLinks('${String(x.planId).replace(/'/g,"\\'")}',${x.index})">R</button>`:''}</div>`).join('')}</div></section>`).join('')}
 function ensureSourceEditDialog(){let d=document.getElementById('sourceShoppingEditDialog');if(d)return d;d=document.createElement('dialog');d.id='sourceShoppingEditDialog';d.innerHTML=`<form class="source-shopping-edit"><h2>Boodschap wijzigen</h2><p id="sourceEditName" class="source-edit-name"></p><label>Hoeveelheid<input id="sourceEditQty" autocomplete="off"></label><label>Winkel<select id="sourceEditStore"></select></label><label>Categorie<select id="sourceEditCategory"></select></label><p id="sourceEditOrigin" class="meta"></p><div class="actions"><button id="sourceEditRemove" type="button" class="danger-button" hidden>Verwijderen</button><button id="sourceEditCancel" type="button">Annuleren</button><button id="sourceEditSave" type="button" class="primary">Opslaan</button></div></form>`;document.body.appendChild(d);d.querySelector('#sourceEditCancel').onclick=()=>window.closeHuizeChaosOverlay?.('source-shopping-edit',d);d.addEventListener('cancel',e=>{e.preventDefault();window.closeHuizeChaosOverlay?.('source-shopping-edit',d)});return d}
 window.openShoppingRecipe=(recipeId,planId='',servings='')=>{sessionStorage.setItem('hc-shopping-return-scroll',String(window.scrollY||0));sessionStorage.setItem('hc-shopping-return-week',shoppingWeekKey());localStorage.setItem('household-page','list');sessionStorage.setItem('hc-household-page-session','list');window.location.href=`../recepten/?recipe=${encodeURIComponent(recipeId)}&readonly=shopping&view=ingredients${planId?`&plan=${encodeURIComponent(planId)}`:''}${servings?`&servings=${encodeURIComponent(servings)}`:''}`};
 window.openSourceShoppingEdit=(type,id,index)=>{const d=ensureSourceEditDialog();let row=type==='occasion'?occasionShoppingRows().find(x=>String(x.eventId)===String(id)&&x.index===Number(index)):recipeShoppingRows().find(x=>String(x.planId)===String(id)&&x.index===Number(index));if(!row)return;sourceEditName.textContent=row.name;sourceEditQty.value=row.qty||'';const storeValues=[...new Set(['Overig',...(stores||[]),...(products||[]).map(x=>x.store),row.store].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));const categoryValues=[...new Set(['Overig',...(categories||[]),...(products||[]).map(x=>x.category),row.category].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));sourceEditStore.innerHTML=storeValues.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');sourceEditCategory.innerHTML=categoryValues.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');sourceEditStore.value=row.store||'Overig';sourceEditCategory.value=row.category||'Overig';sourceEditOrigin.textContent=`Herkomst: ${row.sourceName}`;sourceEditRemove.hidden=false;sourceEditRemove.onclick=()=>{if(confirm(`${row.name} van de boodschappenlijst verwijderen?`)){(type==='occasion'?removeOccasionShopping:removeRecipeIngredientFromShopping)(id,Number(index));window.closeHuizeChaosOverlay?.('source-shopping-edit',d)}};sourceEditSave.onclick=()=>{saveSourceShoppingEdit(type,id,Number(index));window.closeHuizeChaosOverlay?.('source-shopping-edit',d)};window.openHuizeChaosOverlay?.('source-shopping-edit',d)}
@@ -297,7 +303,7 @@ function renderShopping(allProducts) {
   const collapseBtn = $('#collapseShoppingBtn');
   if (collapseBtn) collapseBtn.textContent = expandedShoppingGroups.size ? 'Alles inklappen' : 'Alles uitklappen';
   $('#processDoneBar').classList.toggle('visible', done > 0);
-  $('#clearDone').textContent = done ? `Gekochte producten verwijderen (${done})` : 'Gekochte producten verwijderen';
+  $('#clearDone').textContent = done ? `Afgevinkte producten van lijst halen (${done})` : 'Afgevinkte producten van lijst halen';
 
   document.querySelectorAll('[data-group]').forEach(button => {
     button.classList.toggle('active', button.dataset.group === group);
@@ -321,7 +327,7 @@ function renderShopping(allProducts) {
     const isUrgent = x.status === 'Niet in huis' && x.buyDirectWhenOut;
     return `
     <div class="item shopping-item ${x.done ? 'done' : ''} ${isUrgent ? 'urgent-item' : ''}" data-product-id="${esc(String(x.id))}" role="button" tabindex="0" onclick="editProduct(${x.id})">
-      <input class="check" type="checkbox" aria-label="${esc(x.name)} gekocht" ${x.done ? 'checked' : ''} onclick="event.stopPropagation()" onchange="markBought(${x.id}, this.checked)">
+      <input class="check" type="checkbox" aria-label="${esc(x.name)} in huis" ${x.done ? 'checked' : ''} onclick="event.stopPropagation()" onchange="markBought(${x.id}, this.checked)">
       <div class="main">
         <div class="name">${esc([quantityText(x), x.name].filter(Boolean).join(' '))}</div>
         ${[showLocation ? x.store : '', showLocation ? x.category : ''].filter(Boolean).length ? `<div class="meta">${[showLocation ? x.store : '', showLocation ? x.category : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
@@ -345,7 +351,7 @@ function renderShopping(allProducts) {
     visibleItems = visibleItems.filter(x => (x.store || 'Overig') === shoppingStoreFilter);
     visibleSource = visibleSource.filter(x => (x.store || 'Overig') === shoppingStoreFilter);
   }
-  const sourceRow=x=>`<div class="item shopping-item source-shopping-item ${x.done?'done':''}" role="button" tabindex="0" onclick="openSourceShoppingEdit('${x.sourceType}','${x.sourceType==='occasion'?String(x.eventId).replace(/'/g,"\\'"):String(x.planId).replace(/'/g,"\\'")}',${x.index})"><input class="check" type="checkbox" aria-label="${esc(x.name)} gekocht" ${x.done?'checked':''} onclick="event.stopPropagation()" onchange="${x.sourceType==='occasion'?`markOccasionBought('${String(x.eventId).replace(/'/g,"\\'")}',${x.index},this.checked)`:`markRecipeIngredientBought('${x.planId}',${x.index},this.checked)`}"><div class="main"><div class="name source-shopping-name">${esc(hc98ShoppingLabel(x))}</div>${x.sourceType==='occasion'?`<div class="meta source-shopping-meta">${esc(x.sourceName)}</div>`:''}</div>${x.sourceType==='recipe'&&x.recipeId?`<button class="mini-recipe-button" type="button" title="Recept bekijken" aria-label="Recept bekijken" onclick="event.stopPropagation();hc98RecipeLinks('${String(x.planId).replace(/'/g,"\\'")}',${x.index})">R</button>`:''}</div>`;
+  const sourceRow=x=>`<div class="item shopping-item source-shopping-item ${x.done?'done':''}" role="button" tabindex="0" onclick="openSourceShoppingEdit('${x.sourceType}','${x.sourceType==='occasion'?String(x.eventId).replace(/'/g,"\\'"):String(x.planId).replace(/'/g,"\\'")}',${x.index})"><input class="check" type="checkbox" aria-label="${esc(x.name)} in huis" ${x.done?'checked':''} onclick="event.stopPropagation()" onchange="${x.sourceType==='occasion'?`markOccasionBought('${String(x.eventId).replace(/'/g,"\\'")}',${x.index},this.checked)`:`markRecipeIngredientBought('${x.planId}',${x.index},this.checked)`}"><div class="main"><div class="name source-shopping-name">${esc(hc98ShoppingLabel(x))}</div>${x.sourceType==='occasion'?`<div class="meta source-shopping-meta">${esc(x.sourceName)}</div>`:''}</div>${x.sourceType==='recipe'&&x.recipeId?`<button class="mini-recipe-button" type="button" title="Recept bekijken" aria-label="Recept bekijken" onclick="event.stopPropagation();hc98RecipeLinks('${String(x.planId).replace(/'/g,"\\'")}',${x.index})">R</button>`:''}</div>`;
   const combined=[...visibleSource,...visibleItems];
   if(combined.length){
     html=groups(combined,group).map(([groupName,items])=>renderShoppingGroup(groupName,items,1,'',x=>x._shoppingSource==='source'?sourceRow(x):row(x))).join('');

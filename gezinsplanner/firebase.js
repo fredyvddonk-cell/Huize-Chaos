@@ -1,4 +1,4 @@
-import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from '../hc-backup-history.js?v=1.4.202.144';
+import {ensureDailyHistory,saveLocalRecovery,lossReport,dayKey} from '../hc-backup-history.js?v=1.4.202.145';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js';
 import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js';
@@ -11,6 +11,7 @@ const provider=new GoogleAuthProvider();
 const HOUSEHOLD_ID='huize-chaos';
 const sharedRef=collection(db,'households',HOUSEHOLD_ID,'plannerItems');
 const bigStateRef=doc(db,'households',HOUSEHOLD_ID,'plannerSettings','bigChore');
+const wasteRef=doc(db,'households',HOUSEHOLD_ID,'plannerSettings','wasteCollection');
 const routineRef=doc(db,'households',HOUSEHOLD_ID,'plannerSettings','dailyRoutines');
 
 const gate=document.getElementById('authGate');
@@ -168,6 +169,7 @@ async function openFor(currentUser){
     stopListeners.push(onSnapshot(sharedRef,{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;sharedItems=new Map();snapshot.forEach(item=>sharedItems.set(item.id,item.data()));sharedReady=true;applyCombined()},syncError));
     if(role==='owner')stopListeners.push(onSnapshot(privateRef,{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;privateItems=new Map();snapshot.forEach(item=>privateItems.set(item.id,item.data()));privateReady=true;applyCombined()},syncError));
     stopListeners.push(onSnapshot(bigStateRef,snapshot=>{if(snapshot.exists())window.applyHuizeChaosBigState(snapshot.data())},syncError));
+    const stopWaste=window.hcWasteConnect?.(wasteRef,{db,onSnapshot,runTransaction});if(stopWaste)stopListeners.push(stopWaste);
     stopListeners.push(onSnapshot(routineRef,snapshot=>{applyRoutineSnapshot(snapshot).catch(syncError)},syncError));
   }catch(error){
     error.huizeChaosStage=stage;

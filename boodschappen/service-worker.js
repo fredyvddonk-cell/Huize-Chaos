@@ -1,4 +1,4 @@
-const CACHE='huize-chaos-boodschappen-v1-4-202-117';
+const CACHE='huize-chaos-boodschappen-v1-4-202-145';
 const ASSETS=['./','./index.html','./manifest.webmanifest'];
 const SHARED_RECEIPT_CACHE='huize-chaos-shared-receipts-v1';
 const SHARED_CONTENT_CACHE='huize-chaos-shared-content-v1';
@@ -37,5 +37,5 @@ async function handleSharedContent(request){
   }
 }
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k!==SHARED_RECEIPT_CACHE&&k!==SHARED_CONTENT_CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='POST'&&u.searchParams.has('share-target')){e.respondWith(handleSharedContent(e.request));return;}if(e.request.method!=='GET')return;e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{const cp=r.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));return r;}).catch(()=>caches.match(e.request).then(c=>c||caches.match('./index.html'))));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("huize-chaos-boodschappen-v")&&k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='POST'&&u.searchParams.has('share-target')){e.respondWith(handleSharedContent(e.request));return;}if(e.request.method!=='GET'||u.origin!==self.location.origin)return;e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));}return r;}).catch(()=>caches.open(CACHE).then(async cache=>(await cache.match(e.request))||(e.request.mode==='navigate'?(await cache.match('./index.html'))||Response.error():Response.error()))));});

@@ -12,6 +12,7 @@
     ['aankopen','../aankopen/?hcnav=module','Aankopen'],
     ['notities','../notities/?hcnav=module','Mijn notities'],
     ['gelegenheden','../gelegenheden/?hcnav=module','Feestdagen & gelegenheden'],
+    ['backup','../backup/?hcnav=module','Importeren, exporteren en koppelingen'],
     ['manage','../boodschappen/?hcnav=module&page=manage','Beheer & instellingen']
   ];
   const header=document.querySelector('.fixed-head .top, .hc-module-top, .module-topbar, .topbar');
@@ -40,7 +41,7 @@
   panel.hidden=true;
   items.forEach(([key,href,label])=>{
     const a=document.createElement('a');
-    a.href=base+href.slice(3);
+    a.href=new URL(base+href.slice(3),location.href).href;
     a.textContent=label;
     if(key===current && !(key==='boodschappen'&&new URLSearchParams(location.search).get('page')==='manage') || key==='manage'&&current==='boodschappen'&&new URLSearchParams(location.search).get('page')==='manage') a.classList.add('active');
     panel.appendChild(a);
@@ -55,11 +56,14 @@
     const r=trigger.getBoundingClientRect();
     const gap=8;
     const side=12;
+    const viewport=window.visualViewport;
+    const height=viewport?.height||window.innerHeight;
     const width=Math.min(292,window.innerWidth-side*2);
+    panel.style.setProperty('max-height',Math.max(80,height-side*2)+'px','important');
     panel.style.width=width+'px';
     panel.style.right=side+'px';
     panel.style.left='auto';
-    const maxTop=Math.max(side,window.innerHeight-panel.offsetHeight-side);
+    const maxTop=Math.max(side,height-panel.offsetHeight-side);
     panel.style.top=Math.max(side,Math.min(r.bottom+gap,maxTop))+'px';
   }
   function setOpen(next){
@@ -77,5 +81,6 @@
   panel.addEventListener('click',e=>{if(e.target.closest('a'))setOpen(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)setOpen(false)});
   window.addEventListener('resize',positionPanel);
+  window.visualViewport?.addEventListener('resize',positionPanel);
   window.addEventListener('scroll',positionPanel,{passive:true});
 })();

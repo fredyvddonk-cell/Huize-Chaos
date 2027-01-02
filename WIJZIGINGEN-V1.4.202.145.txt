@@ -1,0 +1,14 @@
+V1.4.202.145 – Boodschappen, afvalkalender en startscherm (2 januari 2027)
+
+- Weekcontrole: In huis en Kopen zijn aparte vinkjes. Voeg bewust alleen de geselecteerde te kopen producten toe. Bestaande lijstregels worden niet dubbel toegevoegd of opnieuw opengezet.
+- Voorraad: groen vinkje voor In huis, rood kruis voor Niet in huis. De voorraadstatus en koopselectie blijven onafhankelijk. Verwerken van afgevinkte boodschappen blijft via de bestaande knop werken.
+- Kassabon: productnaam heeft een zichtbaar omlijnd invoerveld met de aanwijzing Typ productnaam. De bestaande bongegevens en voorraadkoppelingen blijven behouden.
+- Navigatie: directe modulelinks, inclusief Back-up. Offline navigatie gebruikt uitsluitend de bijbehorende modulepagina als terugval; ontbrekende bestanden krijgen geen HTML van een verkeerde pagina.
+- Hamburgermenu: ruimte gereserveerd in de kop en het menu zelf past zich aan de hoogte van het scherm aan.
+- Afval ophalen: zelfstandig soorten, datums en herhaling (0 = eenmalig) aanpassen op Home en in Gezinsplanner. Geen afvinktaak. De bestaande Papier- en Restafval-cycli zijn de standaard; pas de datums aan de afvalkalender aan. Bij verbonden gezinsplanner worden instellingen opgeslagen in de bestaande plannerSettings-collectie. Zonder aanmelding zijn wijzigingen alleen lokaal; er is geen automatische overdracht van offline wijzigingen naar een reeds bestaande online planning.
+- Home: alleen avondeten, met of zonder toegewezen dag. Geen ontbijt, lunch, snacks of overslaan-markers. Afvinken van bereide gerechten blijft werken.
+- Versie en PWA-cache bijgewerkt. Huishoudstanden en timer niet aangepast.
+
+Tests: 6 geautomatiseerde logica-/broncontroles geslaagd; 41 JS- en inline scripts syntactisch geldig; alle 59 root-service-worker-cachebestanden aanwezig. Lokale browserstart mislukte doordat de Chromium-binary ontbreekt. Visuele en echte mobiele tests, Firebase-authenticatie, synchronisatie tussen apparaten, kassabonopslag en de live PWA-update zijn daardoor niet end-to-end getest. Er zijn geen echte online gezinsgegevens gewijzigd.
+
+UPDATE: Maak vooraf een volledige handmatige back-up. Pak het wijzigingenpakket uit in de bestaande projectmap; laat je bestaande .git en .gitattributes ongemoeid. Controleer in GitHub Desktop welke bestanden gewijzigd zijn. Er zijn geen nieuwe Firebase-regels nodig voor V145 als de bestaande regels uit V144 al gepubliceerd zijn. Update alle apparaten en open Home opnieuw zodat de PWA-cache bijgewerkt wordt.
