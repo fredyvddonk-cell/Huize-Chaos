@@ -6,8 +6,8 @@ const coreP=import('data:text/javascript;base64,'+Buffer.from(read('hc-backup-co
 const storage=initial=>{const m=new Map(Object.entries(initial));return {get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 const row=(id,val)=>({id,data:['map',[['value',['value',val]]]]});
 const fixture=async(uid='owner-test')=>{const c=await coreP;const cloud=Object.fromEntries(c.backupPaths(uid).map(p=>[p,[row('old','data')]]));return {format:'huize-chaos-backup',schema:2,version:c.VERSION,uid,createdAt:'2027-01-02T10:00:00Z',cloud,local:{hc104Thing:'yes',huizeChaosPlannerV130:'[]'},files:[{id:'photo',name:'test.jpg',type:'image/jpeg',encoding:'base64',size:4,data:'AAH+/w=='}]}};
-test('Volledige back-up: zeven online groepen, oude en nieuwe lokale sleutels, alle bonbytes',async()=>{
- const c=await coreP,b=await fixture();assert.equal(c.validateFull(b,b.uid,x=>x),b);assert.equal(c.backupPaths(b.uid).length,7);
+test('Volledige back-up: zes online groepen, oude en nieuwe lokale sleutels, alle bonbytes',async()=>{
+ const c=await coreP,b=await fixture();assert.equal(c.validateFull(b,b.uid,x=>x),b);assert.equal(c.backupPaths(b.uid).length,6);
  const values={'hc98-prep-selection':'a','hcPersonalHousehold70':'b','hc-waste-schedules-v145':'c','huize-chaos-recipe-weeks-v1':'d','huizeChaosPlannerV130':'e','household-products-v2':'f','firebase:authUser:key':'private','unrelated':'no'};
  assert.equal(Object.keys(c.localSnapshot(storage(values))).length,6);
  const bytes=Uint8Array.from({length:200000},(_,i)=>i%256);const encoded=c.bytesToBase64(bytes);
@@ -21,7 +21,7 @@ test('Onvolledige, vreemde, dubbele en beschadigde back-ups worden geweigerd',as
  const duplicate=structuredClone(b);duplicate.cloud[Object.keys(b.cloud)[0]].push(row('old','duplicate'));assert.throws(()=>check(duplicate),/dubbel/);
  assert.throws(()=>check({...b,files:[{...b.files[0],size:5}]}),/onvolledig/);
  assert.throws(()=>check({...b,format:'huize-chaos-local-emergency'}),/volledige/);
- const old=structuredClone(b);old.schema=1;old.files=[{id:'old',name:'',type:'',data:[1,2]}];delete old.cloud[c.ROOT+'/purchases'];assert.equal(check(old),old);
+ const old=structuredClone(b);old.schema=1;old.files=[{id:'old',name:'',type:'',data:[1,2]}];delete old.cloud[c.ROOT+'/purchases'];assert.equal(check(old),old);old.cloud[c.ROOT+'/purchases']=[];assert.equal(check(old),old);old.cloud[c.ROOT+'/purchases']=[row('legacy','data')];assert.throws(()=>check(old),/gericht herstel/i);
 });
 test('Veilig herstel: standaard aanvullen zonder overschrijven of verwijderen; vervangen expliciet',async()=>{
  const c=await coreP,old=await fixture(),backup=structuredClone(old),p=c.backupPaths(old.uid)[0];
@@ -39,7 +39,7 @@ function mockFirestore(uid,core){
  const key=(a,...parts)=>[typeof a==='string'?a:a?.path,...parts].filter(Boolean).join('/');
  const ref=(a,...parts)=>({path:key(a,...parts)});
  const snap=(p)=>({id:p.split('/').pop(),ref:{path:p},exists:()=>store.has(p),data:()=>store.get(p)});
- const getDocsFromServer=async r=>{const docs=[...store.keys()].filter(k=>k.startsWith(r.path+'/')&&!k.slice(r.path.length+1).includes('/')).sort().map(snap);return {docs,size:docs.length}};
+ const getDocsFromServer=async r=>{if(r.path===core.ROOT+'/purchases')throw Error('permission-denied');const docs=[...store.keys()].filter(k=>k.startsWith(r.path+'/')&&!k.slice(r.path.length+1).includes('/')).sort().map(snap);return {docs,size:docs.length}};
  const getDocFromServer=async r=>snap(r.path);
  let writes=0;
  const runTransaction=async(_db,fn)=>{const ops=[];const result=await fn({get:getDocFromServer,set:(r,v)=>ops.push([r.path,v]),delete:r=>ops.push([r.path,null])});for(const [p,v] of ops){writes++;if(v===null)store.delete(p);else store.set(p,v);}return result;};
@@ -53,7 +53,7 @@ test('Automatische online back-up: echte productielogica met nep-Firebase, eenma
  const code=read('hc-backup-history.js').replace(/^import .*;\n/gm,'').replace(/^export \{.*?\};\n/gm,'').replace(/\bexport /g,'')+'\nthis.api={ensureDailyHistory,readCloudHistory,listCloudHistory};';
  vm.runInContext(code,ctx);
  const [first,second]=await Promise.all([ctx.api.ensureDailyHistory({},'owner-test'),ctx.api.ensureDailyHistory({},'owner-test')]);assert.equal(first.exists,false);assert.equal(second.exists,false);
- const backup=await ctx.api.readCloudHistory({},'owner-test','2027-01-02');assert.equal(Object.keys(backup.cloud).length,7);
+ const backup=await ctx.api.readCloudHistory({},'owner-test','2027-01-02');assert.equal(Object.keys(backup.cloud).length,6);
  const writes=m.writes;assert.equal((await ctx.api.ensureDailyHistory({},'owner-test',{force:true})).exists,true);assert.equal(m.writes,writes);
  const meta=m.history+'/2027-01-02';m.store.delete(meta+'/parts/0');await assert.rejects(ctx.api.readCloudHistory({},'owner-test','2027-01-02'),/Niet alle/);
  await assert.rejects(ctx.api.ensureDailyHistory({},'owner-test',{force:true}),/Niet alle/);assert.equal(m.writes,writes);
@@ -66,13 +66,13 @@ test('Handmatige exportknop blijft bruikbaar als herstelgeschiedenis niet reagee
  const dbObj={close(){},transaction(){return {objectStore(){return {getAllKeys:()=>mockRequest(['file']),getAll:()=>mockRequest([new Blob([Uint8Array.of(0,255)],{type:'image/jpeg'})])}}}}};
  function mockRequest(result){const q={result};queueMicrotask(()=>q.onsuccess?.());return q;}
  const local=storage({'hcPersonalHousehold70':'[]','firebase:secret':'secret'});
- const ctx=vm.createContext({...core,window:{HUIZE_CHAOS_RECIPES:[]},document:{getElementById:id=>elements.get(id)},navigator:{},console,Blob,File:globalThis.File,URL:{createObjectURL:b=>{blob=b;return 'blob:fixture'},revokeObjectURL(){}},setTimeout,clearTimeout,localStorage:local,indexedDB:{open:()=>mockRequest(dbObj)},initializeApp:()=>({}),getAuth:()=>({currentUser:{uid}}),getFirestore:()=>({}),getRedirectResult:async()=>null,onAuthStateChanged:(_auth,cb)=>{authCallback=cb},doc,collection:doc,getDocFromServer:async()=>({data:()=>({role:'owner'})}),getDocsFromServer:async()=>{cloudRead++;return {docs:[]}},listCloudHistory:()=>new Promise(()=>{}),listLocalRecovery:async()=>[],decodeCloud:(_db,v)=>v,encode:v=>['map',Object.entries(v)],Option:class{},confirm:()=>false});
+ const ctx=vm.createContext({...core,window:{HUIZE_CHAOS_RECIPES:[]},document:{getElementById:id=>elements.get(id)},navigator:{},console,Blob,File:globalThis.File,URL:{createObjectURL:b=>{blob=b;return 'blob:fixture'},revokeObjectURL(){}},setTimeout,clearTimeout,localStorage:local,indexedDB:{open:()=>mockRequest(dbObj)},initializeApp:()=>({}),getAuth:()=>({currentUser:{uid}}),getFirestore:()=>({}),getRedirectResult:async()=>null,onAuthStateChanged:(_auth,cb)=>{authCallback=cb},doc,collection:doc,getDocFromServer:async()=>({data:()=>({role:'owner'})}),getDocsFromServer:async r=>{cloudRead++;if(r.path===core.ROOT+'/purchases')throw Error('permission-denied');return {docs:r.path===core.ROOT+'/insight'?[{id:'largePurchase-test',data:()=>({kind:'largePurchase'})}]:[]}},listCloudHistory:()=>new Promise(()=>{}),listLocalRecovery:async()=>[],decodeCloud:(_db,v)=>v,encode:v=>['map',Object.entries(v)],Option:class{},confirm:()=>false});
  // Disable long timeout timers in this test's pending-history simulation.
  ctx.withTimeout=(p)=>p;
  const code=read('backup/app.js').replace(/^import .*;\n/gm,'');
  vm.runInContext(code,ctx);await authCallback({uid});assert.equal(elements.get('export').disabled,false);
- await elements.get('export').onclick();assert.equal(cloudRead,7);assert.equal(elements.get('downloadLink').href,'blob:fixture');assert.match(elements.get('exportStatus').textContent,/Back-up klaar/);
- const json=JSON.parse(await blob.text());assert.equal(json.schema,2);assert.equal(json.local.hcPersonalHousehold70,'[]');assert.equal(json.local['firebase:secret'],undefined);assert.deepEqual([...core.receiptBytes(json.files[0])],[0,255]);
+ await elements.get('export').onclick();assert.equal(cloudRead,6);assert.equal(elements.get('downloadLink').href,'blob:fixture');assert.match(elements.get('exportStatus').textContent,/Back-up klaar/);
+ const json=JSON.parse(await blob.text());assert.equal(json.schema,2);assert.equal(json.cloud[core.ROOT+'/insight'][0].id,'largePurchase-test');assert.equal(json.local.hcPersonalHousehold70,'[]');assert.equal(json.local['firebase:secret'],undefined);assert.deepEqual([...core.receiptBytes(json.files[0])],[0,255]);
 });
 test('Herstelknop: geen write vóór veiligheidskopie; aanvullen met nep-Firebase bewaart bestaande documenten',async()=>{
  const core=await coreP,uid='owner-test',before=await fixture(uid),backup=structuredClone(before),p=Object.keys(before.cloud)[0];

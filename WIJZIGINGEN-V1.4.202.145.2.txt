@@ -1,0 +1,2 @@
+V1.4.202.145.2
+Back-up gebruikt zes actieve collecties. Grote aankopen staan in insight (kind=largePurchase). Geen wijziging van Firestore-regels. Oude exports met lege purchases blijven leesbaar; niet-lege legacy purchases worden expliciet geweigerd voor gericht herstel. Geen gegevensmigratie of verwijdering.

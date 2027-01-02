@@ -1,7 +1,7 @@
 // Pure backup validation, compact receipt encoding and restore planning.
-export const VERSION='1.4.202.145.1';
+export const VERSION='1.4.202.145.2';
 export const ROOT='households/huize-chaos';
-export const backupPaths=uid=>['insight','shoppingItems','purchases','plannerItems','plannerSettings'].map(x=>ROOT+'/'+x).concat(['privatePlannerItems','privateNotes'].map(x=>ROOT+'/members/'+uid+'/'+x));
+export const backupPaths=uid=>['insight','shoppingItems','plannerItems','plannerSettings'].map(x=>ROOT+'/'+x).concat(['privatePlannerItems','privateNotes'].map(x=>ROOT+'/members/'+uid+'/'+x));
 export const localKey=k=>/^(hc(?:[-_0-9]|[A-Z])|household-|huize-chaos-|huizeChaos)/.test(k);
 export function withTimeout(p,ms,label){
  let timer;
@@ -28,9 +28,10 @@ const safeId=x=>typeof x==='string'&&x.length>0&&!x.includes('/')&&x!=='.'&&x!==
 export function validateFull(b,uid,decode){
  if(!uid||b?.format!=='huize-chaos-backup'||![1,2].includes(b.schema)||b.uid!==uid||!Number.isFinite(Date.parse(b.createdAt)))throw Error('Geen geldige volledige HC-back-up van dit account.');
  const expected=backupPaths(uid);
- if(!isObject(b.cloud)||Object.keys(b.cloud).some(p=>!expected.includes(p))||!isObject(b.local)||!Array.isArray(b.files))throw Error('Back-up is onvolledig.');
+ const legacy=ROOT+'/purchases';
+ if(b.cloud && Object.prototype.hasOwnProperty.call(b.cloud,legacy) && (!Array.isArray(b.cloud[legacy]) || b.cloud[legacy].length))throw Error('Oude back-up bevat afzonderlijke purchases-gegevens. Gericht herstel nodig; niets gewijzigd.');
+ if(!isObject(b.cloud)||Object.keys(b.cloud).some(p=>!expected.includes(p)&&p!==legacy)||!isObject(b.local)||!Array.isArray(b.files))throw Error('Back-up is onvolledig.');
  for(const p of expected){
-  if(b.schema===1&&p===ROOT+'/purchases'&&b.cloud[p]===undefined)continue;
   if(!Array.isArray(b.cloud[p]))throw Error('Ontbrekende gegevensgroep: '+p.split('/').pop());
   const ids=new Set();
   for(const x of b.cloud[p]){if(!x||!safeId(x.id)||ids.has(x.id)||x.data?.[0]!=='map')throw Error('Ongeldig of dubbel document in '+p.split('/').pop());ids.add(x.id);decode(x.data);}
