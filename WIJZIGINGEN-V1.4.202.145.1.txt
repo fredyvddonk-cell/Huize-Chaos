@@ -1,0 +1,26 @@
+V1.4.202.145.1 – Herstelupdate back-upfunctie (2 januari 2027)
+
+Oorzaakonderzoek V145
+- De handmatige back-upknop werd pas vrijgegeven nadat de online herstelgeschiedenis was opgehaald. Bij een trage of hangende herstelgeschiedenis kon de knop uitgeschakeld blijven.
+- De download werd asynchroon met een programmatische klik gestart. De gebruiker kreeg geen blijvende downloadlink. Dat kan vooral op mobiel/PWA misgaan.
+- Sommige HC-sleutels met een cijfer of hoofdletter direct na "hc" vielen buiten de oude lokale exportfilter.
+- Grote bonbestanden werden als losse getallen per byte in JSON opgeslagen; dit vraagt onnodig veel geheugen.
+De exacte oorzaak op de daadwerkelijke gebruikersapparaten is zonder live account/browsertest niet bevestigd.
+
+V145.1
+- Handmatige export direct beschikbaar na bevestigde eigenaarsaanmelding, onafhankelijk van de herstelgeschiedenis.
+- Volledige back-up bovenaan; eerst voorbereiden, dan expliciete downloadlink. Indien het apparaat bestandsdeling ondersteunt, ook een deelknop. Bevestig zelf dat het bestand in Downloads is opgeslagen.
+- Zichtbare voortgang en foutmeldingen bij laden, aanmelding, online gegevensgroepen, bonbestanden en export. Afzonderlijke time-outs op leesoperaties.
+- Exporteert de zeven bestaande online gegevensgroepen: insight (o.a. voorraad, recepten, kassabonnen, gelegenheden en aankopen), shoppingItems, purchases, plannerItems, plannerSettings (o.a. auto, afvalplanning en routines), privatePlannerItems en privateNotes. De export stopt bij een ontbrekende/onbereikbare groep en wordt dan niet als volledig aangemerkt.
+- Uitgebreide lokale HC-sleutelfilter, originele bonbestanden op het huidige apparaat in compact base64-formaat. Geen Firebase-aanmeldtokens.
+- Nieuwe volledige JSON-schema 2; eerdere volledige schema 1-bestanden blijven importeerbaar. Schema 2 is niet terug te zetten met V145 of ouder.
+- Afzonderlijke lokale noodkopie voor een reeds bevestigde eigenaar als online gegevens ophalen niet lukt. Geen volledige online back-up; geen directe volledige herstelimport.
+- Veilig herstel standaard alleen ontbrekende documenten, lokale velden en bestanden toevoegen. Bestaande documenten of bestaande lokale arrays worden in deze modus niet samengevoegd of overschreven. Volledig vervangen blijft een bewuste keuze. Veiligheidskopie eerst downloaden en expliciet bevestigen, daarna actuele gegevens opnieuw vergelijken en Firestore-documenten in één transactie controleren en wijzigen (max. 450 wijzigingen). Bij annuleren geen gegevens wijzigen. Online en lokale opslag zijn geen gezamenlijke atomaire transactie; bij lokale fout wordt dit gemeld.
+- Automatische dagelijkse online back-up controleert bij aanmaak en bij aantreffen van een bestaand dagmoment de opgeslagen delen, het documentaantal en leesbaarheid. Beschadigde momenten worden gemeld, niet automatisch overschreven. Bestaande limiet van 7 MB online momentopname blijft. Geen wijziging in Firebase-regels.
+- Versie en PWA-cache bijgewerkt; geen overige V146-wijzigingen.
+
+Grens van volledige export: alleen de bestaande toegankelijke HC-gebruikersgroepen en lokale gegevens op dit apparaat. Originele bonbestanden die alleen op andere apparaten staan, Firebase-account-/toegangsinstellingen, Outlook-koppeltokens en oudere back-upgeschiedenis zelf zijn niet opgenomen. Online gegevens en lokale opslag kunnen achterlopen als eerdere synchronisatie niet voltooid is. Daarmee is één export geen garantie voor gegevens die nergens meer aanwezig zijn.
+
+Tests: 7 nieuwe regressie-/integratietests met testdata en nagebootste Firestore, DOM en opslag geslaagd; 6 bestaande V145-tests geslaagd; 43 JavaScript/inline scripts geldig; alle 60 cachebestanden aanwezig. Geen live Firebase-transacties of wijzigingen in echte gebruikersgegevens. Browser/PWA-download op een werkelijk apparaat niet end-to-end getest; Chromium-binary ontbreekt in testomgeving. De werkelijke automatische Firebase-back-upstatus moet op het eigen account worden gecontroleerd.
+
+Installatie: pak uitsluitend het wijzigingenpakket uit over de bestaande V145-projectmap. Laat Git-bestanden en gebruikersdata ongemoeid. Commit en push via GitHub Desktop. Update Home in browser/PWA, controleer versie 145.1, ga naar Back-up, meld aan als eigenaar, bereid volledige back-up voor en druk op de aangeboden downloadlink. Controleer de gedownloade JSON in Downloads voordat je verdergaat. Gebruik de herstelknop niet als test op de echte data. Controleer ook "Laatste online back-up". Nieuwe Firebase-regels zijn niet nodig mits de regels uit V144 al zijn gepubliceerd.
